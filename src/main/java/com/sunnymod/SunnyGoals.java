@@ -4,6 +4,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.item.ItemEntity;
 
 import java.util.EnumSet;
 
@@ -69,6 +70,78 @@ public final class SunnyGoals {
                 } else {
                     sunny.getNavigation().moveTo(o, 1.2);
                 }
+            }
+        }
+    }
+
+    /** Voce dropa um item perto dele: ele vai ate la, pega e agradece. */
+    public static class GiftPickupGoal extends Goal {
+        private final SunnyEntity sunny;
+        private ItemEntity target;
+        private int scanCd;
+        private int timeout;
+        private int repath;
+
+        public GiftPickupGoal(SunnyEntity sunny) {
+            this.sunny = sunny;
+            this.setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK));
+        }
+
+        @Override
+        public boolean canUse() {
+            if (--scanCd > 0) {
+                return false;
+            }
+            scanCd = 5;
+            ServerPlayer o = sunny.getOwnerPlayer();
+            if (o == null) {
+                return false;
+            }
+            target = sunny.findDroppedGift(o);
+            return target != null;
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return target != null && target.isAlive() && !target.getItem().isEmpty() && timeout > 0
+                    && !sunny.isVehicle() && sunny.canAcceptGiftNow() && sunny.getOwnerPlayer() != null;
+        }
+
+        @Override
+        public void start() {
+            timeout = 200; // 10 segundos para chegar
+            repath = 0;
+            sunny.holdDrop(target);
+        }
+
+        @Override
+        public void stop() {
+            sunny.getNavigation().stop();
+            if (target != null && target.isAlive() && timeout <= 0) {
+                sunny.giveUpOnDrop(target);
+            }
+            target = null;
+        }
+
+        @Override
+        public void tick() {
+            if (target == null) {
+                return;
+            }
+            timeout--;
+            sunny.getLookControl().setLookAt(target);
+            if (sunny.distanceToSqr(target) <= 2.25) {
+                ServerPlayer o = sunny.getOwnerPlayer();
+                if (o != null) {
+                    sunny.collectDroppedGift(o, target);
+                }
+                target = null;
+                return;
+            }
+            if (--repath <= 0) {
+                repath = 8;
+                sunny.getNavigation().moveTo(target, 1.2);
+                sunny.holdDrop(target);
             }
         }
     }

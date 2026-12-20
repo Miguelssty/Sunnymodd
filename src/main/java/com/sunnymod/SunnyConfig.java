@@ -19,6 +19,7 @@ import java.util.List;
  */
 public class SunnyConfig {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
+    private static final int MAX_GIFT_FRIENDSHIP = 100;
     private static SunnyConfig instance = new SunnyConfig();
 
     // ===================== corpo =====================
@@ -100,6 +101,22 @@ public class SunnyConfig {
             "minecraft:gold_ingot", "minecraft:sunflower", "minecraft:dandelion", "minecraft:yellow_dye"));
 
     public List<GiftEntry> gifts = new ArrayList<>();
+
+    // ===================== presentes dropados (voce joga no chao e ele pega) =====================
+    /** Se ligado, qualquer item que VOCE dropar (tecla Q) perto do Sunny vira presente: ele vai la e pega. */
+    public boolean dropGiftsEnabled = true;
+    /** Distancia maxima (blocos) entre o Sunny e o item dropado para ele reagir. Perto demais de outro lugar? Dropa longe dele que ele ignora. */
+    public double dropGiftRadius = 8.0;
+    /** Por quanto tempo (segundos) depois do drop o item ainda conta como presente. */
+    public int dropGiftWindowSeconds = 12;
+    /** true = pega QUALQUER item dropado (e o item some). false = so comida e itens favoritos. */
+    public boolean dropGiftAcceptAny = true;
+    /** Amizade ganha com itens que nao sao comida nem favoritos. */
+    public int dropGiftOtherFriendship = 1;
+    /** true = ele GUARDA o que voce dropa e devolve quando voce pedir ("Sunny, devolve"). false = o item some. */
+    public boolean dropGiftKeepItems = true;
+    /** Quantas pilhas ele guarda no maximo. Cheio, ele para de pegar presentes. */
+    public int dropGiftStashMax = 36;
 
     // ===================== utilidades =====================
     /** Sunny cura voce quando pedir ("sunny me cura"). Amizade minima e espera. */
@@ -314,6 +331,10 @@ public class SunnyConfig {
         fetchRadius = Math.max(2, Math.min(48, fetchRadius));
         fetchMaxItems = Math.max(1, Math.min(200, fetchMaxItems));
         storyLineSeconds = Math.max(2, Math.min(30, storyLineSeconds));
+        dropGiftRadius = Math.max(2.0, Math.min(32.0, dropGiftRadius));
+        dropGiftWindowSeconds = Math.max(2, Math.min(120, dropGiftWindowSeconds));
+        dropGiftStashMax = Math.max(1, Math.min(200, dropGiftStashMax));
+        dropGiftOtherFriendship = Math.max(0, Math.min(MAX_GIFT_FRIENDSHIP, dropGiftOtherFriendship));
         if (aiApiKey == null) aiApiKey = "";
         if (aiModel == null || aiModel.isBlank()) aiModel = "claude-haiku-5-5";
         if (aiPersona == null || aiPersona.isBlank()) aiPersona = new SunnyConfig().aiPersona;

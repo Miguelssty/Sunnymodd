@@ -83,6 +83,11 @@ public final class SunnyChat {
             s.reply(SunnyTalk.random(c.greetings, rnd));
             return;
         }
+        // ---- devolver presentes guardados
+        if (has(t, "devolve", "devolva", "devolver", "devolve tudo", "de volta", "dropa", "drope", "dropar", "solta", "solte", "largar", "larga")) {
+            s.giveBackItems(p);
+            return;
+        }
         // ---- sentar / levantar
         if (has(t, "senta", "sentar", "sente", "senta ai", "senta aqui", "fica parado", "ficar parado", "fique parado")) {
             s.setSitting(true);
@@ -325,6 +330,7 @@ public final class SunnyChat {
                 "• que bioma é esse / onde é minha casa (cama)",
                 "• dica / curiosidade / piada / dança / status",
                 "• conta uma história / pega isso (traz itens do chão)",
+                "• devolve: largo no chão os presentes que você dropou pra mim",
                 "• ou converse comigo sobre qualquer coisa!"
         };
         for (String l : lines) {

@@ -136,11 +136,12 @@ public class SunnyEntity extends PathfinderMob implements PlayerRideableJumping 
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new FloatGoal(this));
         this.goalSelector.addGoal(1, new SunnyGoals.CombatGoal(this));
-        this.goalSelector.addGoal(2, new SunnyGoals.StayGoal(this));
-        this.goalSelector.addGoal(3, new SunnyGoals.FollowOwnerGoal(this));
-        this.goalSelector.addGoal(4, new WaterAvoidingRandomStrollGoal(this, 0.8));
-        this.goalSelector.addGoal(5, new LookAtPlayerGoal(this, Player.class, 8.0f));
-        this.goalSelector.addGoal(6, new RandomLookAroundGoal(this));
+        this.goalSelector.addGoal(2, new SunnyGoals.GiftPickupGoal(this));
+        this.goalSelector.addGoal(3, new SunnyGoals.StayGoal(this));
+        this.goalSelector.addGoal(4, new SunnyGoals.FollowOwnerGoal(this));
+        this.goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.8));
+        this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 8.0f));
+        this.goalSelector.addGoal(7, new RandomLookAroundGoal(this));
     }
 
     @Override
@@ -193,6 +194,8 @@ public class SunnyEntity extends PathfinderMob implements PlayerRideableJumping 
         this.ownerUuid = old.ownerUuid;
         this.friendship = old.friendship;
         this.sunLevel = old.sunLevel;
+        this.stash.clear();
+        this.stash.addAll(old.stash);
         applyLevelAttributes();
     }
 
@@ -217,6 +220,9 @@ public class SunnyEntity extends PathfinderMob implements PlayerRideableJumping 
         output.putInt("SunnyStay", stay ? 1 : 0);
         output.putInt("SunnyLightOn", lightEnabled ? 1 : 0);
         output.putInt("SunnyCombat", combatOn ? 1 : 0);
+        if (!stash.isEmpty()) {
+            output.store("SunnyStash", ItemStack.CODEC.listOf(), new java.util.ArrayList<>(stash));
+        }
         if (lightPos != null) {
             output.putInt("SunnyLightX", lightPos.getX());
             output.putInt("SunnyLightY", lightPos.getY());
@@ -241,6 +247,8 @@ public class SunnyEntity extends PathfinderMob implements PlayerRideableJumping 
         stay = input.getIntOr("SunnyStay", 0) == 1;
         lightEnabled = input.getIntOr("SunnyLightOn", 1) == 1;
         combatOn = input.getIntOr("SunnyCombat", 1) == 1;
+        stash.clear();
+        input.read("SunnyStash", ItemStack.CODEC.listOf()).ifPresent(stash::addAll);
         if (input.getIntOr("SunnyLightSet", 0) == 1) {
             staleLight = new BlockPos(input.getIntOr("SunnyLightX", 0),
                     input.getIntOr("SunnyLightY", 0), input.getIntOr("SunnyLightZ", 0));
@@ -586,6 +594,154 @@ public class SunnyEntity extends PathfinderMob implements PlayerRideableJumping 
         sl.sendParticles(ParticleTypes.HEART, getX(), getY() + 1.1, getZ(), 6, 0.3, 0.3, 0.3, 0.02);
         play(SoundEvents.ALLAY_ITEM_GIVEN, 1.0f, 1.2f);
         say(SunnyTalk.random(c.thanksLines, random));
+    }
+
+    // ------------------------------------------------ presentes dropados (v1.3)
+
+    /** Itens dropados que ele desistiu de buscar (nao conseguiu chegar). */
+    private final java.util.Set<UUID> gaveUpDrops = new java.util.HashSet<>();
+    /** Presentes dropados que ele esta guardando e devolve quando voce pedir. */
+    private final List<ItemStack> stash = new java.util.ArrayList<>();
+
+    private boolean stashFull() {
+        SunnyConfig c = SunnyConfig.get();
+        return c.dropGiftKeepItems && stash.size() >= c.dropGiftStashMax;
+    }
+
+    /** Joga no chao tudo que ele guarda. Com {@code toward}, os itens voam na direcao do jogador. */
+    private int dropStash(ServerLevel sl, ServerPlayer toward) {
+        int total = 0;
+        Vec3 n = Vec3.ZERO;
+        if (toward != null) {
+            Vec3 dir = toward.position().subtract(position());
+            n = dir.lengthSqr() > 0.0001 ? dir.normalize() : Vec3.ZERO;
+        }
+        for (ItemStack st : stash) {
+            if (st.isEmpty()) {
+                continue;
+            }
+            total += st.getCount();
+            // sem "thrower": nao conta como presente de novo
+            ItemEntity drop = new ItemEntity(sl, getX(), getY() + 0.6, getZ(), st.copy());
+            drop.setDeltaMovement(n.x * 0.25 + (random.nextDouble() - 0.5) * 0.1, 0.25,
+                    n.z * 0.25 + (random.nextDouble() - 0.5) * 0.1);
+            drop.setPickUpDelay(toward != null ? 30 : 10);
+            sl.addFreshEntity(drop);
+        }
+        stash.clear();
+        return total;
+    }
+
+    /** "Sunny, devolve": larga no chao os presentes que voce deu. */
+    public void giveBackItems(ServerPlayer p) {
+        if (!(level() instanceof ServerLevel sl)) {
+            return;
+        }
+        if (stash.isEmpty()) {
+            reply("Não estou guardando nenhum presente seu agora, {player}.");
+            return;
+        }
+        int kinds = stash.size();
+        int total = dropStash(sl, p);
+        sl.sendParticles(ParticleTypes.END_ROD, getX(), getY() + 1.0, getZ(), 12, 0.3, 0.4, 0.3, 0.03);
+        play(SoundEvents.ALLAY_ITEM_GIVEN, 1.0f, 0.9f);
+        reply("Aqui está tudo que você me deu, {player}: " + total + (total == 1 ? " item" : " itens")
+                + " (" + kinds + (kinds == 1 ? " pilha" : " pilhas") + ")!");
+    }
+
+    @Override
+    public void die(DamageSource source) {
+        if (level() instanceof ServerLevel sl && !stash.isEmpty()) {
+            dropStash(sl, null);
+        }
+        super.die(source);
+    }
+
+    public boolean canAcceptGiftNow() {
+        return giftCooldown <= 0;
+    }
+
+    /** Procura o item dropado pelo dono, recente e perto, mais proximo primeiro. */
+    public ItemEntity findDroppedGift(ServerPlayer owner) {
+        SunnyConfig c = SunnyConfig.get();
+        if (!c.dropGiftsEnabled || giftCooldown > 0 || isVehicle() || owner == null || stashFull()
+                || !(level() instanceof ServerLevel sl) || owner.level() != sl) {
+            return null;
+        }
+        int maxAge = c.dropGiftWindowSeconds * 20;
+        AABB box = getBoundingBox().inflate(c.dropGiftRadius);
+        List<ItemEntity> items = sl.getEntitiesOfClass(ItemEntity.class, box, e -> e.isAlive() && !e.getItem().isEmpty());
+        ItemEntity best = null;
+        double bestD = Double.MAX_VALUE;
+        for (ItemEntity it : items) {
+            if (it.tickCount > maxAge || gaveUpDrops.contains(it.getUUID())) {
+                continue;
+            }
+            Entity thrower = it.getOwner();
+            if (thrower == null || !thrower.getUUID().equals(owner.getUUID())) {
+                continue;
+            }
+            if (!c.dropGiftAcceptAny && !isGiftItem(it.getItem())) {
+                continue;
+            }
+            double d = distanceToSqr(it);
+            // em modo sentinela ele nao sai do lugar: so pega o que cair ao alcance
+            if (isStay() && d > 2.25) {
+                continue;
+            }
+            if (d < bestD) {
+                bestD = d;
+                best = it;
+            }
+        }
+        return best;
+    }
+
+    /** Segura o item no chao um instante para voce nao pegar de volta antes dele chegar. */
+    public void holdDrop(ItemEntity drop) {
+        if (drop.isAlive()) {
+            drop.setPickUpDelay(40);
+        }
+    }
+
+    public void giveUpOnDrop(ItemEntity drop) {
+        if (gaveUpDrops.size() > 50) {
+            gaveUpDrops.clear();
+        }
+        gaveUpDrops.add(drop.getUUID());
+    }
+
+    /** Pega o item dropado como presente: some do chao, ganha amizade e agradece. */
+    public void collectDroppedGift(ServerPlayer p, ItemEntity drop) {
+        if (!(level() instanceof ServerLevel sl) || !drop.isAlive() || drop.getItem().isEmpty() || giftCooldown > 0) {
+            return;
+        }
+        SunnyConfig c = SunnyConfig.get();
+        ItemStack stack = drop.getItem();
+        boolean cookie = stack.is(ModItems.SUNNY_COOKIE);
+        boolean favorite = c.favoriteItems.contains(idOf(stack.getItem()));
+        boolean food = stack.get(DataComponents.FOOD) != null;
+        int gain = cookie ? c.cookieFriendship : favorite ? c.favoriteFriendship : food ? c.giftFriendship : c.dropGiftOtherFriendship;
+        String what = stack.getCount() + "x " + stack.getHoverName().getString();
+
+        sl.sendParticles(ParticleTypes.END_ROD, drop.getX(), drop.getY() + 0.3, drop.getZ(), 6, 0.15, 0.15, 0.15, 0.02);
+        boolean keep = c.dropGiftKeepItems;
+        if (keep) {
+            stash.add(stack.copy());
+        }
+        drop.discard();
+
+        giftCooldown = c.giftCooldownSeconds;
+        friendship = Math.min(MAX_FRIENDSHIP, friendship + gain);
+        heal(favorite ? 6.0f : 3.0f);
+        sl.sendParticles(ParticleTypes.HEART, getX(), getY() + 1.1, getZ(), 6, 0.3, 0.3, 0.3, 0.02);
+        play(SoundEvents.ALLAY_ITEM_GIVEN, 1.0f, 1.2f);
+        if ((food || favorite || cookie) && !keep) {
+            say(SunnyTalk.random(c.thanksLines, random));
+        } else {
+            say(keep ? "Um presente: " + what + "! Vou guardar para você. Diga 'Sunny devolve' quando quiser, {player}!"
+                    : "Um presente: " + what + "! Obrigado, {player}!");
+        }
     }
 
     private void useSunHeart(ServerPlayer p, ItemStack stack) {
