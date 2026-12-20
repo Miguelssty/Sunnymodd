@@ -27,6 +27,8 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.PlayerRideableJumping;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -57,7 +59,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-public class SunnyEntity extends PathfinderMob {
+public class SunnyEntity extends PathfinderMob implements PlayerRideableJumping {
     public static final int MAX_FRIENDSHIP = 100;
 
     private UUID ownerUuid;
@@ -101,6 +103,16 @@ public class SunnyEntity extends PathfinderMob {
     private int healCd = 0;
     private int foodCd = 0;
     private int sonarCd = 0;
+    private int fetchCd = 0;
+    private boolean sitting = false;
+    private int farolLeft = 0;       // segundos de modo farol
+    private int lightLevelNow = -1;
+    private int batteryHealthCd = 0; // segundos
+    private int batteryFoodCd = 0;
+
+    // historia em andamento (v1.2)
+    private final Deque<String> storyQueue = new ArrayDeque<>();
+    private int storyTimer = 0; // segundos
 
     public SunnyEntity(EntityType<? extends SunnyEntity> type, Level level) {
         super(type, level);
@@ -292,7 +304,19 @@ public class SunnyEntity extends PathfinderMob {
         if (healCd > 0) healCd--;
         if (foodCd > 0) foodCd--;
         if (sonarCd > 0) sonarCd--;
+        if (fetchCd > 0) fetchCd--;
+        if (batteryHealthCd > 0) batteryHealthCd--;
+        if (batteryFoodCd > 0) batteryFoodCd--;
+        tickFarol(sl);
         if (silenceTimer > 0) silenceTimer--;
+        tickStory();
+        if (sitting) {
+            if (isVehicle() || getTarget() != null) {
+                setSitting(false);
+            } else if (getPose() != Pose.SITTING) {
+                setPose(Pose.SITTING);
+            }
+        }
 
         // cura ao ar livre
         if (c.healOutdoors && getHealth() < getMaxHealth() && sl.canSeeSky(blockPosition()) && tickCounter % 60 == 0) {
@@ -334,6 +358,11 @@ public class SunnyEntity extends PathfinderMob {
         if (!stay && !isVehicle() && distanceToSqr(owner) > Math.pow(c.teleportDistance * 1.5, 2)
                 && owner.level() == level()) {
             teleportNear(owner);
+        }
+
+        // aviso de bateria (vida / fome baixas), sem voce pedir
+        if (c.batteryWarnEnabled) {
+            batteryWarning(owner);
         }
 
         // falas
@@ -421,11 +450,11 @@ public class SunnyEntity extends PathfinderMob {
     /** Falas que dependem da situacao. Devolve true se falou algo. */
     private boolean contextChat(ServerLevel sl, ServerPlayer o) {
         SunnyConfig c = SunnyConfig.get();
-        if (o.getHealth() <= 6.0f && ready("low", 45)) {
+        if (!c.batteryWarnEnabled && o.getHealth() <= 6.0f && ready("low", 45)) {
             say(SunnyTalk.random(c.lowHealthLines, random));
             return true;
         }
-        if (o.getFoodData().getFoodLevel() <= 6 && ready("hungry", 90)) {
+        if (!c.batteryWarnEnabled && o.getFoodData().getFoodLevel() <= 6 && ready("hungry", 90)) {
             say(SunnyTalk.random(c.hungryLines, random));
             return true;
         }
@@ -736,7 +765,9 @@ public class SunnyEntity extends PathfinderMob {
     private void updateLight(ServerLevel sl) {
         SunnyConfig c = SunnyConfig.get();
         BlockPos target = null;
-        if (c.glowInDarkness && lightEnabled && isAlive() && wantsLight(sl)) {
+        boolean farol = farolLeft > 0 && isAlive();
+        int level = farol ? c.farolLightLevel : c.lightLevel;
+        if (farol || (c.glowInDarkness && lightEnabled && isAlive() && wantsLight(sl))) {
             BlockPos feet = blockPosition();
             if (canHoldLight(sl, feet)) {
                 target = feet;
@@ -748,9 +779,10 @@ public class SunnyEntity extends PathfinderMob {
             clearLightAt(sl, lightPos);
             lightPos = null;
         }
-        if (target != null && lightPos == null) {
-            sl.setBlock(target, Blocks.LIGHT.defaultBlockState().setValue(LightBlock.LEVEL, c.lightLevel), 3);
+        if (target != null && (lightPos == null || lightLevelNow != level)) {
+            sl.setBlock(target, Blocks.LIGHT.defaultBlockState().setValue(LightBlock.LEVEL, level), 3);
             lightPos = target;
+            lightLevelNow = level;
         }
         lightOn = lightPos != null;
     }
@@ -927,6 +959,26 @@ public class SunnyEntity extends PathfinderMob {
         stay = v;
         if (v) {
             getNavigation().stop();
+        } else if (sitting) {
+            setSitting(false);
+        }
+    }
+
+    public boolean isSitting() {
+        return sitting;
+    }
+
+    /** Senta (pose de sentado, fica parado) ou levanta. */
+    public void setSitting(boolean v) {
+        if (v && !getPassengers().isEmpty()) {
+            return;
+        }
+        sitting = v;
+        setPose(v ? Pose.SITTING : Pose.STANDING);
+        if (v) {
+            stay = true;
+            getNavigation().stop();
+            setTarget(null);
         }
     }
 
@@ -1007,6 +1059,140 @@ public class SunnyEntity extends PathfinderMob {
         }
     }
 
+    /** Conta uma historia da config, uma fala de cada vez. */
+    public void tellStory() {
+        SunnyConfig c = SunnyConfig.get();
+        if (!storyQueue.isEmpty()) {
+            reply("Calma, ainda estou contando a história! Já já eu termino.");
+            return;
+        }
+        SunnyConfig.Story st = c.stories.get(random.nextInt(c.stories.size()));
+        storyQueue.clear();
+        storyQueue.addAll(st.lines);
+        String title = st.title == null ? "" : st.title.trim();
+        say(title.isEmpty() ? "Ouça com atenção, {player}!" : "Vou contar: " + title + ". Ouça com atenção, {player}!");
+        storyTimer = c.storyLineSeconds;
+    }
+
+    private void tickStory() {
+        if (storyQueue.isEmpty()) {
+            return;
+        }
+        if (storyTimer > 0) {
+            storyTimer--;
+            return;
+        }
+        String line = storyQueue.poll();
+        if (line != null) {
+            say(line);
+            ServerLevel sl = (ServerLevel) level();
+            sl.sendParticles(ParticleTypes.NOTE, getX(), getY() + 1.6, getZ(), 2, 0.3, 0.2, 0.3, 1.0);
+        }
+        storyTimer = SunnyConfig.get().storyLineSeconds;
+    }
+
+    /** Traz para perto do dono os itens soltos no chao num raio em volta dele. */
+    public void fetchItems(ServerPlayer o) {
+        SunnyConfig c = SunnyConfig.get();
+        if (fetchCd > 0) {
+            reply("Estou de volta já! Espere mais " + fetchCd + " segundos para eu buscar de novo.");
+            return;
+        }
+        ServerLevel sl = (ServerLevel) level();
+        if (o.level() != sl) {
+            reply("Não consigo buscar itens agora, {player}, estamos em lugares diferentes.");
+            return;
+        }
+        AABB box = o.getBoundingBox().inflate(c.fetchRadius);
+        List<ItemEntity> items = sl.getEntitiesOfClass(ItemEntity.class, box, e -> e.isAlive() && !e.getItem().isEmpty());
+        if (items.isEmpty()) {
+            reply("Não vi nenhum item solto por perto, {player}.");
+            return;
+        }
+        fetchCd = c.fetchCooldownSeconds;
+        int moved = 0;
+        for (ItemEntity it : items) {
+            if (moved >= c.fetchMaxItems) {
+                break;
+            }
+            sl.sendParticles(ParticleTypes.END_ROD, it.getX(), it.getY() + 0.3, it.getZ(), 4, 0.15, 0.15, 0.15, 0.02);
+            it.setPos(o.getX() + (random.nextDouble() - 0.5) * 1.5, o.getY() + 0.5, o.getZ() + (random.nextDouble() - 0.5) * 1.5);
+            it.setDeltaMovement(0.0, 0.15, 0.0);
+            it.setPickUpDelay(10);
+            moved++;
+        }
+        sl.sendParticles(ParticleTypes.HEART, getX(), getY() + 1.1, getZ(), 4, 0.3, 0.3, 0.3, 0.02);
+        play(SoundEvents.ALLAY_ITEM_GIVEN, 1.0f, 1.2f);
+        reply(moved == 1 ? "Peguei 1 item e trouxe para você, {player}!"
+                : "Peguei " + moved + " itens e trouxe tudo para você, {player}!");
+    }
+
+    /** Modo farol: luz maxima por um tempo, mesmo de dia. */
+    public void farolMode() {
+        SunnyConfig c = SunnyConfig.get();
+        if (farolLeft > 0) {
+            farolLeft = c.farolSeconds;
+            reply("Farol renovado! Mais " + c.farolSeconds + " segundos de luz máxima!");
+            return;
+        }
+        farolLeft = c.farolSeconds;
+        ServerLevel sl = (ServerLevel) level();
+        sl.sendParticles(ParticleTypes.END_ROD, getX(), getY() + 1.0, getZ(), 30, 0.5, 0.6, 0.5, 0.05);
+        play(SoundEvents.BEACON_ACTIVATE, 1.0f, 1.8f);
+        updateLight(sl);
+        reply("Modo farol ligado! Luz máxima por " + c.farolSeconds + " segundos!");
+    }
+
+    private void tickFarol(ServerLevel sl) {
+        if (farolLeft <= 0) {
+            return;
+        }
+        farolLeft--;
+        sl.sendParticles(ParticleTypes.END_ROD, getX(), getY() + 1.9, getZ(), 3, 0.3, 0.2, 0.3, 0.02);
+        if (farolLeft == 0) {
+            play(SoundEvents.BEACON_DEACTIVATE, 0.8f, 1.8f);
+            say("O modo farol acabou. Voltei ao brilho normal!");
+        } else if (farolLeft == 10) {
+            say("Mais 10 segundos de farol!");
+        }
+    }
+
+    /** Aviso de bateria: avisa sozinho quando a vida ou a fome do dono esta baixa. */
+    private void batteryWarning(ServerPlayer o) {
+        SunnyConfig c = SunnyConfig.get();
+        if (o.isCreative() || o.isSpectator() || !o.isAlive()) {
+            return;
+        }
+        int hp = Math.round(o.getHealth());
+        int food = o.getFoodData().getFoodLevel();
+        if (hp <= c.batteryHealthLimit && batteryHealthCd <= 0) {
+            batteryHealthCd = c.batteryWarnCooldownSeconds;
+            batteryAlert(o, SunnyTalk.random(c.lowHealthLines, random) + " (Vida: " + halves(hp) + " de 10 corações)");
+            return;
+        }
+        if (food <= c.batteryFoodLimit && batteryFoodCd <= 0) {
+            batteryFoodCd = c.batteryWarnCooldownSeconds * 2;
+            batteryAlert(o, SunnyTalk.random(c.hungryLines, random) + " (Fome: " + halves(food) + " de 10)");
+        }
+    }
+
+    private static String halves(int points) {
+        return points % 2 == 0 ? String.valueOf(points / 2) : (points / 2) + ",5";
+    }
+
+    private void batteryAlert(ServerPlayer o, String text) {
+        say(text);
+        play(SoundEvents.NOTE_BLOCK_PLING.value(), 1.0f, 0.7f);
+        o.sendSystemMessage(Component.literal("Sunny  ").withStyle(ChatFormatting.GOLD)
+                .append(Component.literal(text.replace("{player}", o.getName().getString())).withStyle(ChatFormatting.RED)));
+    }
+
+    /** Resposta ao "Sunny, bateria": mostra a vida e a fome do dono. */
+    public void batteryReport(ServerPlayer o) {
+        reply("Sua bateria, {player}: vida " + halves(Math.round(o.getHealth())) + " de 10 corações e fome "
+                + halves(o.getFoodData().getFoodLevel()) + " de 10.");
+    }
+
     public void dance() {
         ServerLevel sl = (ServerLevel) level();
         if (onGround()) {
@@ -1057,6 +1243,40 @@ public class SunnyEntity extends PathfinderMob {
         setPos(o.getX(), o.getY(), o.getZ());
         getNavigation().stop();
         resetFallDistance();
+    }
+
+    // ---- pulo montado (barra de espaco, como nos cavalos)
+
+    @Override
+    public void onPlayerJump(int power) {
+    }
+
+    @Override
+    public boolean canJump() {
+        return true;
+    }
+
+    @Override
+    public void handleStartJump(int power) {
+        if (!onGround() || power <= 0) {
+            return;
+        }
+        float scale = power >= 90 ? 1.0f : 0.4f + 0.4f * power / 90.0f;
+        Vec3 dm = getDeltaMovement();
+        setDeltaMovement(dm.x, SunnyConfig.get().rideJumpPower * scale, dm.z);
+        this.hasImpulse = true;
+        play(SoundEvents.ALLAY_AMBIENT_WITHOUT_ITEM, 0.8f, 1.8f);
+        if (level() instanceof ServerLevel sl) {
+            sl.sendParticles(ParticleTypes.END_ROD, getX(), getY() + 0.1, getZ(), 6, 0.3, 0.05, 0.3, 0.02);
+        }
+    }
+
+    @Override
+    public void handleStopJump() {
+    }
+
+    public int getJumpCooldown() {
+        return 0;
     }
 
     // ---- montaria (os nomes/assinaturas abaixo seguem o sistema de montaria do jogo)

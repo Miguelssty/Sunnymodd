@@ -198,6 +198,29 @@ public final class SunnyTalk {
                 "Estou ouvindo, {player}! Pode falar.");
     }
 
+    public static List<SunnyConfig.Story> defaultStories() {
+        List<SunnyConfig.Story> st = new ArrayList<>();
+        st.add(new SunnyConfig.Story("O sol que queria dormir", l(
+                "Era uma vez um solzinho que morava no céu e nunca conseguia dormir.",
+                "Toda vez que ele fechava os olhos, o mundo ficava escuro e os monstros apareciam.",
+                "Então ele decidiu descer para a terra e virar companheiro de um aventureiro.",
+                "Agora ele brilha ao lado do amigo, e os dois dormem em turnos: um vigia, o outro descansa.",
+                "E assim o solzinho aprendeu que brilhar junto é melhor do que brilhar sozinho. Fim!")));
+        st.add(new SunnyConfig.Story("O Creeper que queria abraçar", l(
+                "Havia um Creeper muito tímido, que só queria um abraço.",
+                "Mas toda vez que ele chegava perto de alguém, todo mundo corria.",
+                "Um dia ele encontrou um gatinho, que não fugiu nem um pouquinho.",
+                "O Creeper ficou tão feliz que esqueceu de explodir. Os dois viraram amigos inseparáveis!",
+                "Moral da história: às vezes só falta alguém que não tenha medo. Fim!")));
+        st.add(new SunnyConfig.Story("A caverna dos diamantes", l(
+                "Um mineiro cavou, cavou e cavou, até que a tocha dele acabou.",
+                "No escuro, ele ouviu um barulhinho: tec, tec, tec... era um monstro!",
+                "De repente, uma luz dourada iluminou tudo. Era o solzinho chegando para ajudar!",
+                "Com a luz, o mineiro viu uma parede cheia de diamantes brilhando.",
+                "Ele levou só o que precisava e deixou o resto para a próxima aventura. Fim!")));
+        return st;
+    }
+
     private static SunnyConfig.Intent in(List<String> k, List<String> r) {
         return new SunnyConfig.Intent(k, r);
     }

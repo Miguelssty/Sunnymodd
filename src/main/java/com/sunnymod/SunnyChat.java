@@ -83,6 +83,25 @@ public final class SunnyChat {
             s.reply(SunnyTalk.random(c.greetings, rnd));
             return;
         }
+        // ---- sentar / levantar
+        if (has(t, "senta", "sentar", "sente", "senta ai", "senta aqui", "fica parado", "ficar parado", "fique parado")) {
+            s.setSitting(true);
+            if (s.isSitting()) {
+                s.reply("Sentadinho aqui, {player}! Diga 'Sunny levanta' quando quiser.");
+            } else {
+                s.reply("Não consigo sentar com você em cima de mim!");
+            }
+            return;
+        }
+        if (has(t, "levanta", "levante", "levantar", "em pe")) {
+            if (s.isSitting()) {
+                s.setStay(false);
+                s.reply("Em pé de novo! Vou te seguir, {player}.");
+            } else {
+                s.reply("Eu já estou em pé, {player}!");
+            }
+            return;
+        }
         // ---- modos
         if (has(t, "para de atacar", "nao ataca", "nao ataque", "pacifico", "sem luta", "nao lute")) {
             s.setCombatOn(false);
@@ -107,6 +126,14 @@ public final class SunnyChat {
             s.reply("Já estou indo, {player}! Vou te seguir.");
             return;
         }
+        if (has(t, "modo farol", "farol")) {
+            s.farolMode();
+            return;
+        }
+        if (has(t, "bateria", "minha bateria", "como estou", "minha vida")) {
+            s.batteryReport(p);
+            return;
+        }
         // ---- utilidades
         if (has(t, "cura", "curar", "cure", "curativo", "machucado", "machucada", "ferido", "ferida")) {
             s.healOwner(p);
@@ -129,9 +156,26 @@ public final class SunnyChat {
                     : sl.isRaining() ? "Está chovendo agora." : "O céu está limpo, nada de chuva!");
             return;
         }
+        if (has(t, "bioma", "biomas", "biome")) {
+            s.reply(biomeLine(sl, p));
+            return;
+        }
+        if (has(t, "onde e minha casa", "onde fica minha casa", "minha casa", "minha cama", "onde durmo", "onde eu durmo", "onde e minha base")) {
+            s.reply(bedLine(p));
+            return;
+        }
         if (has(t, "onde estou", "coordenadas", "coordenada", "posicao", "onde estamos", "localizacao")) {
             String dim = sl.dimension() == Level.NETHER ? "no Nether" : sl.dimension() == Level.END ? "no Fim" : "no Overworld";
             s.reply("Estamos " + dim + ", em X " + p.getBlockX() + ", Y " + p.getBlockY() + ", Z " + p.getBlockZ() + ".");
+            return;
+        }
+        if (has(t, "historia", "historias", "conto", "contos", "estoria", "narra uma historia")) {
+            s.tellStory();
+            return;
+        }
+        if (has(t, "pega isso", "pega os itens", "pega item", "pega itens", "pega as coisas", "pega tudo", "pegar itens",
+                "busca item", "busca itens", "buscar item", "buscar itens", "traz os itens", "traz isso", "recolhe", "recolher")) {
+            s.fetchItems(p);
             return;
         }
         if (has(t, "minerio", "minerios", "diamante", "diamantes", "ouro", "ferro", "procura", "ache", "achar", "sonar", "escaneia", "escanear")) {
@@ -183,6 +227,74 @@ public final class SunnyChat {
         }
     }
 
+    private static final java.util.Map<String, String> BIOMES = new java.util.HashMap<>();
+
+    static {
+        String[][] b = {
+                {"plains", "Planície"}, {"sunflower_plains", "Planície de Girassóis"}, {"forest", "Floresta"},
+                {"flower_forest", "Floresta de Flores"}, {"birch_forest", "Floresta de Bétulas"},
+                {"old_growth_birch_forest", "Floresta de Bétulas Antigas"}, {"dark_forest", "Floresta Sombria"},
+                {"pale_garden", "Jardim Pálido"}, {"cherry_grove", "Bosque de Cerejeiras"},
+                {"taiga", "Taiga"}, {"snowy_taiga", "Taiga Nevada"}, {"old_growth_pine_taiga", "Taiga de Pinheiros Antigos"},
+                {"old_growth_spruce_taiga", "Taiga de Abetos Antigos"}, {"desert", "Deserto"}, {"savanna", "Savana"},
+                {"savanna_plateau", "Platô da Savana"}, {"windswept_savanna", "Savana Ventosa"}, {"badlands", "Badlands"},
+                {"eroded_badlands", "Badlands Erodido"}, {"wooded_badlands", "Badlands Arborizado"},
+                {"jungle", "Selva"}, {"sparse_jungle", "Selva Esparsa"}, {"bamboo_jungle", "Selva de Bambu"},
+                {"swamp", "Pântano"}, {"mangrove_swamp", "Pântano de Mangue"}, {"beach", "Praia"},
+                {"snowy_beach", "Praia Nevada"}, {"stony_shore", "Costa Rochosa"}, {"river", "Rio"},
+                {"frozen_river", "Rio Congelado"}, {"ocean", "Oceano"}, {"deep_ocean", "Oceano Profundo"},
+                {"cold_ocean", "Oceano Frio"}, {"deep_cold_ocean", "Oceano Frio Profundo"},
+                {"lukewarm_ocean", "Oceano Morno"}, {"deep_lukewarm_ocean", "Oceano Morno Profundo"},
+                {"warm_ocean", "Oceano Quente"}, {"frozen_ocean", "Oceano Congelado"},
+                {"deep_frozen_ocean", "Oceano Congelado Profundo"}, {"mushroom_fields", "Ilha de Cogumelos"},
+                {"snowy_plains", "Planície Nevada"}, {"ice_spikes", "Picos de Gelo"}, {"meadow", "Campina"},
+                {"grove", "Bosque Nevado"}, {"snowy_slopes", "Encostas Nevadas"}, {"frozen_peaks", "Picos Congelados"},
+                {"jagged_peaks", "Picos Pontiagudos"}, {"stony_peaks", "Picos Rochosos"},
+                {"windswept_hills", "Colinas Ventosas"}, {"windswept_gravelly_hills", "Colinas de Cascalho Ventosas"},
+                {"windswept_forest", "Floresta Ventosa"}, {"dripstone_caves", "Cavernas de Espeleotemas"},
+                {"lush_caves", "Cavernas Exuberantes"}, {"deep_dark", "Fundo Sombrio"},
+                {"nether_wastes", "Ermos do Nether"}, {"soul_sand_valley", "Vale de Areia das Almas"},
+                {"crimson_forest", "Floresta Carmesim"}, {"warped_forest", "Floresta Distorcida"},
+                {"basalt_deltas", "Deltas de Basalto"}, {"the_end", "O Fim"}, {"end_highlands", "Terras Altas do Fim"},
+                {"end_midlands", "Terras Médias do Fim"}, {"small_end_islands", "Pequenas Ilhas do Fim"},
+                {"end_barrens", "Ermos do Fim"}, {"the_void", "O Vazio"}
+        };
+        for (String[] e : b) {
+            BIOMES.put(e[0], e[1]);
+        }
+    }
+
+    private static String biomeLine(ServerLevel sl, ServerPlayer p) {
+        var holder = sl.getBiome(p.blockPosition());
+        String id = holder.unwrapKey().map(Object::toString).orElse("");
+        // ResourceKey.toString() = "ResourceKey[minecraft:worldgen/biome / minecraft:plains]"
+        int i = id.lastIndexOf(" / ");
+        if (i >= 0) {
+            id = id.substring(i + 3).replace("]", "").trim();
+        }
+        String path = id.contains(":") ? id.substring(id.indexOf(':') + 1) : id;
+        if (path.isEmpty()) {
+            return "Hmm, não consegui descobrir o bioma daqui.";
+        }
+        String name = BIOMES.get(path);
+        if (name == null) {
+            name = path.replace('_', ' ');
+        }
+        return "Estamos em: " + name + "!";
+    }
+
+    private static String bedLine(ServerPlayer p) {
+        var cfg = p.getRespawnConfig();
+        if (cfg == null) {
+            return "Você ainda não tem uma cama! Durma numa para marcar sua casa, {player}.";
+        }
+        var data = cfg.respawnData();
+        var pos = data.pos();
+        var dim = data.dimension();
+        String where = dim == Level.NETHER ? "no Nether" : dim == Level.END ? "no Fim" : "no Overworld";
+        return "Sua casa fica " + where + ", em X " + pos.getX() + ", Y " + pos.getY() + ", Z " + pos.getZ() + ".";
+    }
+
     static String localAnswer(SunnyEntity s, String t) {
         SunnyConfig c = SunnyConfig.get();
         for (SunnyConfig.Intent in : c.chatIntents) {
@@ -203,12 +315,16 @@ public final class SunnyChat {
         String[] lines = {
                 "Fale 'Sunny' + um pedido (ex.: Sunny, fica aqui):",
                 "• fica / vem: modo sentinela ou me seguir",
+                "• senta / levanta: sentar e ficar parado",
                 "• ataca / pacífico: ligar ou desligar a luta",
                 "• me cura / tô com fome: cura e comida (precisam de amizade)",
                 "• acha minério: sonar de minérios escondidos",
                 "• ilumina / apaga: liga ou desliga minha luz",
+                "• modo farol: luz máxima por 1 minuto; bateria: mostra sua vida e fome",
                 "• que horas são / clima / onde estou",
+                "• que bioma é esse / onde é minha casa (cama)",
                 "• dica / curiosidade / piada / dança / status",
+                "• conta uma história / pega isso (traz itens do chão)",
                 "• ou converse comigo sobre qualquer coisa!"
         };
         for (String l : lines) {

@@ -31,6 +31,15 @@ public class SunnyRenderer extends HumanoidMobRenderer<SunnyEntity, HumanoidRend
         return TEXTURE;
     }
 
+    /** Sentado: usa a pose de "montado" do corpo humanoide (pernas para frente). */
+    @Override
+    public void extractRenderState(SunnyEntity entity, HumanoidRenderState state, float partialTick) {
+        super.extractRenderState(entity, state, partialTick);
+        if (entity.isSitting()) {
+            state.isPassenger = true;
+        }
+    }
+
     /** Sunny brilha: sempre com luz maxima (sem @Override de proposito, ver README). */
     protected int getBlockLightLevel(SunnyEntity entity, BlockPos pos) {
         return 15;

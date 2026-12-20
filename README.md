@@ -37,7 +37,7 @@ Mod para **Minecraft Java 1.21.11** com **Fabric**.
 **Interagir com o Sunny**
 - Botão direito de mão vazia: ele fala (dicas e curiosidades). Aumenta a amizade.
 - Botão direito com comida ou item favorito: presente. Com amizade ele te dá comida e itens de vez em quando.
-- Agachar + botão direito de mão vazia: montar nele.
+- Agachar + botão direito de mão vazia: montar nele. Montado, a **barra de espaço** faz ele pular (segure para pular mais alto; força em `rideJumpPower`).
 
 **Conversar pelo chat (tecla T)** — escreva algo com o nome "Sunny":
 - `Sunny, fica aqui` / `Sunny, vem`: modo sentinela ou seguir
@@ -46,6 +46,13 @@ Mod para **Minecraft Java 1.21.11** com **Fabric**.
 - `Sunny, acha minério`
 - `Sunny, ilumina` / `Sunny, apaga`
 - `Sunny, que horas são?` / `clima` / `onde estou`
+- `Sunny, que bioma é esse?`: diz o bioma onde você está
+- `Sunny, modo farol`: luz máxima por 1 minuto (`farolSeconds`, `farolLightLevel`)
+- `Sunny, bateria`: mostra sua vida e fome. Ele também **avisa sozinho** quando estiverem baixas (`batteryWarnEnabled`, `batteryHealthLimit`, `batteryFoodLimit`)
+- `Sunny, senta` / `fica parado`: ele senta; `Sunny, levanta` volta a te seguir
+- `Sunny, conta uma história`: conta uma história da config, uma fala por vez (edite em `stories`, `storyLineSeconds`)
+- `Sunny, pega isso`: traz até você os itens soltos no chão por perto (`fetchRadius`, `fetchMaxItems`)
+- `Sunny, onde é minha casa?`: mostra as coordenadas da sua cama (ponto de renascimento)
 - `Sunny, dica` / `curiosidade` / `piada` / `dança` / `status` / `ajuda`
 - Outras frases ("oi", "obrigado", "estou triste"...) têm respostas por palavra-chave, editáveis em `config/sunny.json` (`chatIntents`).
 
@@ -59,7 +66,8 @@ Receitas: arquivos em `src/main/resources/data/sunny/recipe`.
 
 ## Se der erro de compilação (esperado na primeira vez)
 Eu não pude compilar nem rodar o jogo aqui. Os pontos mais prováveis de ajuste:
-- `client/SunnyRenderer.java`: nomes/pacotes das classes de renderização humanoide.
-- `SunnyEntity.java`: `ValueInput/ValueOutput` (salvar dados), `ServerBossEvent` (caixa de fala), `isBrightOutside()` (luz), métodos de montaria.
+- `client/SunnyRenderer.java` (`extractRenderState`, pose de sentado) e nomes/pacotes das classes de renderização humanoide.
+- `SunnyEntity.java`: `PlayerRideableJumping` (pulo montado), `ValueInput/ValueOutput` (salvar dados), `ServerBossEvent` (caixa de fala), `isBrightOutside()` (luz), métodos de montaria.
+- `SunnyChat.java`: `getRespawnConfig()/respawnData()` (comando da casa/cama).
 - `item/SunStaffItem.java`: API de cooldown/durabilidade.
 Me mande o log de erro e eu corrijo.

@@ -116,6 +116,30 @@ public class SunnyConfig {
     public int sonarRadius = 20;
     public int sonarCooldownSeconds = 8;
 
+    // ===================== buscar itens e contar historia =====================
+    /** Raio (blocos) em volta de voce onde ele procura itens soltos no chao. */
+    public int fetchRadius = 16;
+    public int fetchMaxItems = 30;
+    public int fetchCooldownSeconds = 5;
+    /** Segundos entre uma fala e outra ao contar uma historia. */
+    public int storyLineSeconds = 5;
+
+    // ===================== pulo montado =====================
+    /** Forca do pulo quando voce monta nele e aperta espaco (0.42 = pulo normal, 0.7 = pulo alto). */
+    public double rideJumpPower = 0.7;
+
+    // ===================== modo farol e aviso de bateria =====================
+    /** "Sunny, modo farol": luz maxima por esse tempo. */
+    public int farolSeconds = 60;
+    public int farolLightLevel = 15;
+    /** Aviso de bateria: ele avisa sozinho quando sua vida ou fome estiver baixa. */
+    public boolean batteryWarnEnabled = true;
+    /** Vida em pontos (2 pontos = 1 coracao). 6 = 3 coracoes. */
+    public int batteryHealthLimit = 6;
+    /** Fome em pontos (2 pontos = 1 drumstick). 6 = 3 drumsticks. */
+    public int batteryFoodLimit = 6;
+    public int batteryWarnCooldownSeconds = 45;
+
     // ===================== conversa pelo chat =====================
     /** Escreva no chat (tecla T) algo com o nome "Sunny" e ele responde. */
     public boolean chatEnabled = true;
@@ -165,6 +189,21 @@ public class SunnyConfig {
     public List<String> fallbackLines = new ArrayList<>();
     /** Respostas por palavra-chave (sem acento, minusculas). Adicione as suas! */
     public List<Intent> chatIntents = new ArrayList<>();
+    /** Historias que o Sunny conta ("Sunny, conta uma historia"). Cada uma tem titulo e falas, uma por vez. Adicione as suas! */
+    public List<Story> stories = new ArrayList<>();
+
+    public static class Story {
+        public String title = "";
+        public List<String> lines = new ArrayList<>();
+
+        public Story() {
+        }
+
+        public Story(String title, List<String> lines) {
+            this.title = title;
+            this.lines = lines;
+        }
+    }
 
     public static class Intent {
         public List<String> keywords = new ArrayList<>();
@@ -263,6 +302,18 @@ public class SunnyConfig {
         if (isEmpty(jokes)) jokes = SunnyTalk.defaultJokes();
         if (isEmpty(fallbackLines)) fallbackLines = SunnyTalk.defaultFallback();
         if (chatIntents == null || chatIntents.isEmpty()) chatIntents = SunnyTalk.defaultIntents();
+        if (stories == null || stories.isEmpty()) stories = SunnyTalk.defaultStories();
+        stories.removeIf(st -> st == null || st.lines == null || st.lines.isEmpty());
+        if (stories.isEmpty()) stories = SunnyTalk.defaultStories();
+        farolSeconds = Math.max(5, Math.min(600, farolSeconds));
+        farolLightLevel = Math.max(1, Math.min(15, farolLightLevel));
+        batteryHealthLimit = Math.max(1, Math.min(19, batteryHealthLimit));
+        batteryFoodLimit = Math.max(1, Math.min(19, batteryFoodLimit));
+        batteryWarnCooldownSeconds = Math.max(5, Math.min(600, batteryWarnCooldownSeconds));
+        rideJumpPower = Math.max(0.3, Math.min(1.5, rideJumpPower));
+        fetchRadius = Math.max(2, Math.min(48, fetchRadius));
+        fetchMaxItems = Math.max(1, Math.min(200, fetchMaxItems));
+        storyLineSeconds = Math.max(2, Math.min(30, storyLineSeconds));
         if (aiApiKey == null) aiApiKey = "";
         if (aiModel == null || aiModel.isBlank()) aiModel = "claude-haiku-5-5";
         if (aiPersona == null || aiPersona.isBlank()) aiPersona = new SunnyConfig().aiPersona;
