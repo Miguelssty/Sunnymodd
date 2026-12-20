@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": ["GSG", "STS", "GSG"],
+  "key": { "G": "minecraft:glass", "S": "sunny:sun_shard", "T": "minecraft:torch" },
+  "result": { "id": "sunny:solar_lamp", "count": 2 }
+}

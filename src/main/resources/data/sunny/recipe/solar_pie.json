@@ -1,0 +1,6 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "food",
+  "ingredients": ["minecraft:pumpkin", "minecraft:sugar", "minecraft:egg", "sunny:sun_shard"],
+  "result": { "id": "sunny:solar_pie", "count": 1 }
+}

@@ -36,6 +36,7 @@ public class SunnyMod implements ModInitializer {
         FabricDefaultAttributeRegistry.register(SUNNY, SunnyEntity.createAttributes());
 
         ModItems.register();
+        SunnyChat.register();
         LOGGER.info("Sunny carregado! Seu companheiro mais util do jogo.");
     }
 }

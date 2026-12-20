@@ -1,38 +1,56 @@
 # Sunny - Seu companheiro mais útil do jogo ☀
 
-Mod para **Minecraft Java 26.4** com **Fabric**.
+Mod para **Minecraft Java 1.21.11** com **Fabric**.
 
 | Item | Versão |
 |---|---|
-| Minecraft | 26.4 (Deep Freeze) |
-| Loader | Fabric Loader 0.20.1 ou mais novo |
-| Dependência | Fabric API 0.169.2+26.4 ou mais nova |
-| Java | 25 |
+| Minecraft | 1.21.11 |
+| Loader | Fabric Loader 0.18.4 ou mais novo |
+| Dependência | Fabric API 0.141.3+1.21.11 ou mais nova |
+| Java | 21 |
 
 ## Como obter o .jar (sem instalar nada: o GitHub compila pra você)
 1. Crie conta em github.com e um repositório novo (pode ser privado).
 2. Envie TODOS os arquivos desta pasta (inclusive a pasta oculta `.github`) pelo botão "Add file > Upload files".
 3. Abra a aba **Actions**. O build "Compilar o mod" roda sozinho (uns 5-10 min na primeira vez).
-4. Quando ficar verde, clique nele e baixe **sunny-mod-jar** no fim da página. Dentro do zip está o `sunny-1.0.0.jar`.
+4. Quando ficar verde, clique nele e baixe **sunny-mod-jar** no fim da página. Dentro do zip está o `sunny-1.1.0.jar`.
 5. Se ficar vermelho, copie as linhas que contêm `error:` do log e me mande.
 
 ## Como rodar
-1. Instale o Fabric: https://fabricmc.net/use/installer/ (Minecraft 26.4, instalador 2.0 já baixa o Java 25 se precisar).
-2. Baixe o **Fabric API** (Modrinth ou CurseForge) para 26.4.
-3. Coloque `fabric-api-....jar` e `sunny-1.0.0.jar` na pasta `mods` (`%appdata%\.minecraft\mods` no Windows).
-4. Abra o launcher com o perfil Fabric 26.4.
+1. Instale o Fabric: https://fabricmc.net/use/installer/ (Minecraft 1.21.11).
+2. Baixe o **Fabric API** (Modrinth ou CurseForge) para 1.21.11.
+3. Coloque `fabric-api-....jar` e `sunny-1.1.0.jar` na pasta `mods` (`%appdata%\.minecraft\mods` no Windows).
+4. Abra o launcher com o perfil Fabric 1.21.11.
 
 ## Como jogar
-- **Medalhão do Sunny** (botão direito) invoca o Sunny ou o chama de volta. Receita: 4 Fragmentos Solares + 4 Barras de Ouro + 1 Relógio (formato: S G S / G R G / S G S).
-- **Fragmento Solar**: 3 pepitas de ouro + 1 corante amarelo + 1 tocha (dá 2).
-- **Biscoito do Sunny**: 2 trigo + 1 açúcar + 1 Fragmento Solar (dá 4).
-- **Cajado Solar**: Fragmento Solar + 2 gravetos em diagonal. Botão direito dispara um raio de sol.
-- **Coração Solar**: 8 Fragmentos Solares + 1 diamante. Dê ao Sunny (botão direito): ele sobe de nível (mais vida e dano, até 3 vezes).
-- **Falar**: botão direito com a mão vazia (fala aparece em uma caixa pequena no topo da tela).
-- **Presentear**: botão direito segurando comida ou um item favorito. Aumenta a amizade; com amizade ele te dá comida, carne e outros itens de vez em quando.
-- **Montar**: agache + botão direito com a mão vazia. Guie com WASD, agache para descer.
-- Ele segue você, ataca monstros (raios de sol, calor forte, socos e chutes), avisa de minérios escondidos, e brilha no escuro.
-- Se mudar de dimensão (Nether/End) use o Medalhão para trazê-lo.
+**Itens (mesa de trabalho)**
+- **Fragmento Solar**: 3 pepitas de ouro + corante amarelo + tocha (dá 2).
+- **Medalhão do Sunny**: S G S / G relógio G / S G S (S=Fragmento, G=barra de ouro). Botão direito invoca ou chama o Sunny.
+- **Biscoito do Sunny**: 2 trigo + açúcar + Fragmento (dá 4). Presente favorito.
+- **Cajado Solar**: Fragmento + 2 gravetos em diagonal. Dispara um raio de sol.
+- **Coração Solar**: 8 Fragmentos ao redor de 1 diamante. Dê ao Sunny para subir de nível (até 3).
+- **Torta Solar**: abóbora + açúcar + ovo + Fragmento. Enche a fome e dá Regeneração e Resistência ao Fogo.
+- **Amuleto Solar**: S G S / G cenoura dourada G / S G S. No inventário, com o Sunny por perto, dá Visão Noturna (e Resistência ao Fogo com amizade 70+).
+- **Sonar Solar**: S R S / R bússola R / S R S (R=redstone). Botão direito: o Sunny procura minérios escondidos num raio grande.
+- **Lâmpada Solar** (bloco): vidro nos cantos, Fragmentos nas laterais, tocha no meio (dá 2). Ilumina no nível máximo.
+
+**Interagir com o Sunny**
+- Botão direito de mão vazia: ele fala (dicas e curiosidades). Aumenta a amizade.
+- Botão direito com comida ou item favorito: presente. Com amizade ele te dá comida e itens de vez em quando.
+- Agachar + botão direito de mão vazia: montar nele.
+
+**Conversar pelo chat (tecla T)** — escreva algo com o nome "Sunny":
+- `Sunny, fica aqui` / `Sunny, vem`: modo sentinela ou seguir
+- `Sunny, ataca` / `Sunny, pacífico`
+- `Sunny, me cura` / `Sunny, tô com fome` (precisam de amizade e têm tempo de espera)
+- `Sunny, acha minério`
+- `Sunny, ilumina` / `Sunny, apaga`
+- `Sunny, que horas são?` / `clima` / `onde estou`
+- `Sunny, dica` / `curiosidade` / `piada` / `dança` / `status` / `ajuda`
+- Outras frases ("oi", "obrigado", "estou triste"...) têm respostas por palavra-chave, editáveis em `config/sunny.json` (`chatIntents`).
+
+**Conversa totalmente livre (opcional, usa IA)**
+Em `config/sunny.json` coloque `"aiEnabled": true` e sua chave de API da Anthropic em `"aiApiKey"` (console.anthropic.com; é paga por uso e separada da assinatura do Claude.ai). Aí qualquer frase que não seja um pedido acima vai para a IA, que responde como o Sunny. NUNCA suba o `sunny.json` para o GitHub nem mostre a chave a ninguém. Sem internet ou com erro, ele volta às respostas locais.
 
 ## Personalizar
 Na primeira vez que o jogo abre é criado `config/sunny.json`: tamanho, dano, vida, luz, tempo entre falas e presentes, lista de presentes, monstros ignorados e **todas as falas** (dicas e curiosidades). Edite, salve e reinicie o jogo.
@@ -40,7 +58,7 @@ Texturas: rode `python3 tools/make_textures.py` (precisa de `pip install pillow`
 Receitas: arquivos em `src/main/resources/data/sunny/recipe`.
 
 ## Se der erro de compilação (esperado na primeira vez)
-O 26.4 saiu há poucos dias e eu não pude compilar nem rodar aqui. Os pontos mais prováveis de ajuste:
+Eu não pude compilar nem rodar o jogo aqui. Os pontos mais prováveis de ajuste:
 - `client/SunnyRenderer.java`: nomes/pacotes das classes de renderização humanoide.
 - `SunnyEntity.java`: `ValueInput/ValueOutput` (salvar dados), `ServerBossEvent` (caixa de fala), `isBrightOutside()` (luz), métodos de montaria.
 - `item/SunStaffItem.java`: API de cooldown/durabilidade.

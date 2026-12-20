@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": ["SGS", "GCG", "SGS"],
+  "key": { "S": "sunny:sun_shard", "G": "minecraft:gold_ingot", "C": "minecraft:golden_carrot" },
+  "result": { "id": "sunny:sun_amulet", "count": 1 }
+}

@@ -20,6 +20,8 @@ import net.minecraft.world.BossEvent;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -92,6 +94,14 @@ public class SunnyEntity extends PathfinderMob {
     private boolean lightOn = false;
     private BlockPos staleLight = null;
 
+    // modos e esperas (v1.1)
+    private boolean stay = false;
+    private boolean lightEnabled = true;
+    private boolean combatOn = true;
+    private int healCd = 0;
+    private int foodCd = 0;
+    private int sonarCd = 0;
+
     public SunnyEntity(EntityType<? extends SunnyEntity> type, Level level) {
         super(type, level);
         this.setPersistenceRequired();
@@ -114,10 +124,11 @@ public class SunnyEntity extends PathfinderMob {
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new FloatGoal(this));
         this.goalSelector.addGoal(1, new SunnyGoals.CombatGoal(this));
-        this.goalSelector.addGoal(2, new SunnyGoals.FollowOwnerGoal(this));
-        this.goalSelector.addGoal(3, new WaterAvoidingRandomStrollGoal(this, 0.8));
-        this.goalSelector.addGoal(4, new LookAtPlayerGoal(this, Player.class, 8.0f));
-        this.goalSelector.addGoal(5, new RandomLookAroundGoal(this));
+        this.goalSelector.addGoal(2, new SunnyGoals.StayGoal(this));
+        this.goalSelector.addGoal(3, new SunnyGoals.FollowOwnerGoal(this));
+        this.goalSelector.addGoal(4, new WaterAvoidingRandomStrollGoal(this, 0.8));
+        this.goalSelector.addGoal(5, new LookAtPlayerGoal(this, Player.class, 8.0f));
+        this.goalSelector.addGoal(6, new RandomLookAroundGoal(this));
     }
 
     @Override
@@ -191,6 +202,9 @@ public class SunnyEntity extends PathfinderMob {
         }
         output.putInt("SunnyFriendship", friendship);
         output.putInt("SunnyLevel", sunLevel);
+        output.putInt("SunnyStay", stay ? 1 : 0);
+        output.putInt("SunnyLightOn", lightEnabled ? 1 : 0);
+        output.putInt("SunnyCombat", combatOn ? 1 : 0);
         if (lightPos != null) {
             output.putInt("SunnyLightX", lightPos.getX());
             output.putInt("SunnyLightY", lightPos.getY());
@@ -212,6 +226,9 @@ public class SunnyEntity extends PathfinderMob {
         }
         friendship = input.getIntOr("SunnyFriendship", 0);
         sunLevel = input.getIntOr("SunnyLevel", 0);
+        stay = input.getIntOr("SunnyStay", 0) == 1;
+        lightEnabled = input.getIntOr("SunnyLightOn", 1) == 1;
+        combatOn = input.getIntOr("SunnyCombat", 1) == 1;
         if (input.getIntOr("SunnyLightSet", 0) == 1) {
             staleLight = new BlockPos(input.getIntOr("SunnyLightX", 0),
                     input.getIntOr("SunnyLightY", 0), input.getIntOr("SunnyLightZ", 0));
@@ -272,6 +289,9 @@ public class SunnyEntity extends PathfinderMob {
         if (oreReportCooldown > 0) oreReportCooldown--;
         if (giftCooldown > 0) giftCooldown--;
         if (talkCooldown > 0) talkCooldown--;
+        if (healCd > 0) healCd--;
+        if (foodCd > 0) foodCd--;
+        if (sonarCd > 0) sonarCd--;
         if (silenceTimer > 0) silenceTimer--;
 
         // cura ao ar livre
@@ -302,8 +322,16 @@ public class SunnyEntity extends PathfinderMob {
             return;
         }
 
+        // Amuleto Solar no inventario do dono
+        if (c.amuletEnabled && owner.level() == level() && distanceToSqr(owner) < 400.0 && ownerHasAmulet(owner)) {
+            owner.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 400, 0, true, false));
+            if (friendship >= c.amuletFireResistFriendship) {
+                owner.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 100, 0, true, false));
+            }
+        }
+
         // muito longe? teleporta
-        if (!isVehicle() && distanceToSqr(owner) > Math.pow(c.teleportDistance * 1.5, 2)
+        if (!stay && !isVehicle() && distanceToSqr(owner) > Math.pow(c.teleportDistance * 1.5, 2)
                 && owner.level() == level()) {
             teleportNear(owner);
         }
@@ -326,7 +354,7 @@ public class SunnyEntity extends PathfinderMob {
         if (c.giftsEnabled && friendship >= c.minFriendshipForGifts && --giftTimer <= 0) {
             if (distanceToSqr(owner) < 144.0) {
                 giftTimer = randRange(c.giftMinSeconds, c.giftMaxSeconds);
-                giveGift(sl, owner);
+                giveGift(sl, owner, false);
             } else {
                 giftTimer = 15;
             }
@@ -336,7 +364,7 @@ public class SunnyEntity extends PathfinderMob {
         if (c.oreFinderEnabled && --oreScanTimer <= 0) {
             oreScanTimer = Math.max(2, c.oreScanIntervalSeconds);
             if (oreReportCooldown <= 0 && !sl.canSeeSky(owner.blockPosition())) {
-                scanOres(sl, owner);
+                scanOres(sl, owner, c.oreScanRadius, false);
             }
         }
     }
@@ -551,11 +579,18 @@ public class SunnyEntity extends PathfinderMob {
 
     // --------------------------------------------------------------- presentes
 
-    private void giveGift(ServerLevel sl, ServerPlayer owner) {
+    private boolean eligible(SunnyConfig.GiftEntry g, boolean foodOnly) {
+        if (friendship < g.minFriendship) return false;
+        Item it = SunnyConfig.resolveItem(g.item);
+        if (it == null) return false;
+        return !foodOnly || it.components().get(DataComponents.FOOD) != null;
+    }
+
+    private void giveGift(ServerLevel sl, ServerPlayer owner, boolean foodOnly) {
         SunnyConfig c = SunnyConfig.get();
         int total = 0;
         for (SunnyConfig.GiftEntry g : c.gifts) {
-            if (friendship >= g.minFriendship && SunnyConfig.resolveItem(g.item) != null) {
+            if (eligible(g, foodOnly)) {
                 total += Math.max(0, g.weight);
             }
         }
@@ -565,7 +600,7 @@ public class SunnyEntity extends PathfinderMob {
         int roll = random.nextInt(total);
         SunnyConfig.GiftEntry chosen = null;
         for (SunnyConfig.GiftEntry g : c.gifts) {
-            if (friendship >= g.minFriendship && SunnyConfig.resolveItem(g.item) != null) {
+            if (eligible(g, foodOnly)) {
                 roll -= Math.max(0, g.weight);
                 if (roll < 0) {
                     chosen = g;
@@ -606,9 +641,9 @@ public class SunnyEntity extends PathfinderMob {
         return null;
     }
 
-    private void scanOres(ServerLevel sl, ServerPlayer o) {
+    private boolean scanOres(ServerLevel sl, ServerPlayer o, int radius, boolean forced) {
         SunnyConfig c = SunnyConfig.get();
-        int r = Math.max(3, Math.min(20, c.oreScanRadius));
+        int r = Math.max(3, Math.min(30, radius));
         BlockPos center = o.blockPosition();
         BlockPos best = null;
         String bestName = null;
@@ -621,7 +656,7 @@ public class SunnyEntity extends PathfinderMob {
                     if (!sl.hasChunkAt(mp)) continue;
                     String name = oreName(sl.getBlockState(mp));
                     if (name == null || !c.oresToReport.contains(name)) continue;
-                    if (reportedOres.contains(mp.asLong())) continue;
+                    if (!forced && reportedOres.contains(mp.asLong())) continue;
                     if (isExposed(sl, mp)) continue; // so avisa minerio escondido
                     double d = mp.distSqr(center);
                     if (d < bestDist) {
@@ -633,7 +668,7 @@ public class SunnyEntity extends PathfinderMob {
             }
         }
         if (best == null) {
-            return;
+            return false;
         }
         reportedOres.addLast(best.asLong());
         while (reportedOres.size() > 40) {
@@ -654,6 +689,7 @@ public class SunnyEntity extends PathfinderMob {
                 .replace("{dir}", dir).replace("{vert}", vert));
         play(SoundEvents.AMETHYST_BLOCK_CHIME, 1.0f, 1.5f);
         sl.sendParticles(ParticleTypes.END_ROD, getX(), getY() + 1.0, getZ(), 8, 0.3, 0.3, 0.3, 0.02);
+        return true;
     }
 
     private static boolean isExposed(ServerLevel sl, BlockPos p) {
@@ -700,7 +736,7 @@ public class SunnyEntity extends PathfinderMob {
     private void updateLight(ServerLevel sl) {
         SunnyConfig c = SunnyConfig.get();
         BlockPos target = null;
-        if (c.glowInDarkness && isAlive() && wantsLight(sl)) {
+        if (c.glowInDarkness && lightEnabled && isAlive() && wantsLight(sl)) {
             BlockPos feet = blockPosition();
             if (canHoldLight(sl, feet)) {
                 target = feet;
@@ -760,7 +796,7 @@ public class SunnyEntity extends PathfinderMob {
             setTarget(null);
             cur = null;
         }
-        if (!c.combatEnabled || cur != null) {
+        if (!c.combatEnabled || !combatOn || cur != null) {
             return;
         }
         AABB box = getBoundingBox().inflate(c.enemyScanRadius, 6.0, c.enemyScanRadius);
@@ -871,6 +907,136 @@ public class SunnyEntity extends PathfinderMob {
         sl.sendParticles(ParticleTypes.EXPLOSION, getX(), getY() + 0.5, getZ(), 2, 0.5, 0.3, 0.5, 0.0);
         play(SoundEvents.BLAZE_SHOOT, 1.2f, 0.6f);
         say("Calor forte!");
+    }
+
+    // ============================================================ utilidades v1.1
+
+    public boolean isStay() {
+        return stay;
+    }
+
+    public boolean isCombatOn() {
+        return combatOn;
+    }
+
+    public int getSunLevel() {
+        return sunLevel;
+    }
+
+    public void setStay(boolean v) {
+        stay = v;
+        if (v) {
+            getNavigation().stop();
+        }
+    }
+
+    public void setCombatOn(boolean v) {
+        combatOn = v;
+        if (!v) {
+            setTarget(null);
+        }
+    }
+
+    public boolean toggleLight(boolean on) {
+        lightEnabled = on;
+        return lightEnabled;
+    }
+
+    /** Mostra a fala na caixa do topo e tambem no chat (resposta completa). */
+    public void reply(String raw) {
+        ServerPlayer owner = getOwnerPlayer();
+        if (owner == null) {
+            return;
+        }
+        String full = raw.replace("{player}", owner.getName().getString());
+        String shortLine = full.length() > 110 ? full.substring(0, 107) + "..." : full;
+        say(shortLine);
+        if (SunnyConfig.get().chatEchoReplies) {
+            owner.sendSystemMessage(Component.literal("Sunny » ").withStyle(ChatFormatting.GOLD)
+                    .append(Component.literal(full).withStyle(ChatFormatting.YELLOW)));
+        }
+    }
+
+    public String statusLine() {
+        return "Amizade " + friendship + " de " + MAX_FRIENDSHIP + ", nível solar " + sunLevel + " de "
+                + SunnyConfig.get().maxSunLevel + ", vida " + Math.round(getHealth()) + " de " + Math.round(getMaxHealth()) + ".";
+    }
+
+    public void healOwner(ServerPlayer o) {
+        SunnyConfig c = SunnyConfig.get();
+        if (friendship < c.healMinFriendship) {
+            reply("Ainda não tenho energia para curar. Precisamos de amizade " + c.healMinFriendship
+                    + " (agora é " + friendship + "). Dê presentes!");
+            return;
+        }
+        if (healCd > 0) {
+            reply("Estou recarregando o sol! Faltam " + healCd + " segundos.");
+            return;
+        }
+        healCd = c.healCooldownSeconds;
+        o.heal((float) c.healAmount);
+        ServerLevel sl = (ServerLevel) level();
+        sl.sendParticles(ParticleTypes.HEART, o.getX(), o.getY() + 1.2, o.getZ(), 8, 0.4, 0.5, 0.4, 0.02);
+        sl.sendParticles(ParticleTypes.END_ROD, o.getX(), o.getY() + 1.0, o.getZ(), 12, 0.4, 0.6, 0.4, 0.03);
+        play(SoundEvents.PLAYER_LEVELUP, 0.8f, 1.6f);
+        reply("Raio de cura enviado, {player}! Melhor agora?");
+    }
+
+    public void bringFood(ServerPlayer o) {
+        SunnyConfig c = SunnyConfig.get();
+        if (friendship < c.foodMinFriendship) {
+            reply("Ainda não sei onde achar comida boa. Amizade " + c.foodMinFriendship + " e eu arrumo um lanche!");
+            return;
+        }
+        if (foodCd > 0) {
+            reply("Acabei de dar comida! Espere mais " + foodCd + " segundos.");
+            return;
+        }
+        foodCd = c.foodCooldownSeconds;
+        giveGift((ServerLevel) level(), o, true);
+    }
+
+    public void sonar(ServerPlayer o, int radius) {
+        if (sonarCd > 0) {
+            reply("Estou recarregando o sonar... " + sonarCd + " segundos.");
+            return;
+        }
+        sonarCd = SunnyConfig.get().sonarCooldownSeconds;
+        if (!scanOres((ServerLevel) level(), o, radius, true)) {
+            reply("Não achei nenhum minério escondido por perto, {player}. Vamos cavar mais fundo!");
+        }
+    }
+
+    public void dance() {
+        ServerLevel sl = (ServerLevel) level();
+        if (onGround()) {
+            getJumpControl().jump();
+        }
+        sl.sendParticles(ParticleTypes.NOTE, getX(), getY() + 1.6, getZ(), 6, 0.4, 0.3, 0.4, 1.0);
+        play(SoundEvents.ALLAY_AMBIENT_WITH_ITEM, 1.0f, 1.6f);
+    }
+
+    private boolean ownerHasAmulet(ServerPlayer o) {
+        var inv = o.getInventory();
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            if (inv.getItem(i).is(ModItems.SUN_AMULET)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Acha o Sunny vivo de um jogador em qualquer dimensao. */
+    public static SunnyEntity findFor(ServerPlayer owner) {
+        MinecraftServer server = owner.level().getServer();
+        for (ServerLevel l : server.getAllLevels()) {
+            List<? extends SunnyEntity> found = l.getEntities(EntityTypeTest.forClass(SunnyEntity.class),
+                    s -> s.isOwnedBy(owner) && s.isAlive());
+            if (!found.isEmpty()) {
+                return found.get(0);
+            }
+        }
+        return null;
     }
 
     // ----------------------------------------------------------- movimento

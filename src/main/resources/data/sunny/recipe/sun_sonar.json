@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": ["SRS", "RCR", "SRS"],
+  "key": { "S": "sunny:sun_shard", "R": "minecraft:redstone", "C": "minecraft:compass" },
+  "result": { "id": "sunny:sun_sonar", "count": 1 }
+}

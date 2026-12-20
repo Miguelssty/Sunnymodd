@@ -5,5 +5,9 @@
   "item.sunny.sunny_cookie": "Sunny's Cookie",
   "item.sunny.sun_staff": "Sun Staff",
   "item.sunny.sun_heart": "Sun Heart",
-  "itemGroup.sunny.main": "Sunny"
+  "itemGroup.sunny.main": "Sunny",
+  "item.sunny.solar_pie": "Solar Pie",
+  "item.sunny.sun_amulet": "Sun Amulet",
+  "item.sunny.sun_sonar": "Sun Sonar",
+  "block.sunny.solar_lamp": "Solar Lamp"
 }

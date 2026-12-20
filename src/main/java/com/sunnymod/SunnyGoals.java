@@ -28,7 +28,7 @@ public final class SunnyGoals {
         @Override
         public boolean canUse() {
             ServerPlayer o = sunny.getOwnerPlayer();
-            if (o == null || o.isSpectator() || sunny.isVehicle()) {
+            if (o == null || o.isSpectator() || sunny.isVehicle() || sunny.isStay()) {
                 return false;
             }
             double d = sunny.distanceToSqr(o);
@@ -41,7 +41,7 @@ public final class SunnyGoals {
         @Override
         public boolean canContinueToUse() {
             ServerPlayer o = sunny.getOwnerPlayer();
-            return o != null && !sunny.isVehicle()
+            return o != null && !sunny.isVehicle() && !sunny.isStay()
                     && sunny.distanceToSqr(o) > sq(SunnyConfig.get().followStopDistance);
         }
 
@@ -73,6 +73,31 @@ public final class SunnyGoals {
         }
     }
 
+    /** Modo sentinela: fica parado (mas ainda atira raios nos inimigos). */
+    public static class StayGoal extends Goal {
+        private final SunnyEntity sunny;
+
+        public StayGoal(SunnyEntity sunny) {
+            this.sunny = sunny;
+            this.setFlags(EnumSet.of(Goal.Flag.MOVE));
+        }
+
+        @Override
+        public boolean canUse() {
+            return sunny.isStay() && !sunny.isVehicle();
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return canUse();
+        }
+
+        @Override
+        public void start() {
+            sunny.getNavigation().stop();
+        }
+    }
+
     public static class CombatGoal extends Goal {
         private final SunnyEntity sunny;
         private int repath;
@@ -85,7 +110,7 @@ public final class SunnyGoals {
         @Override
         public boolean canUse() {
             LivingEntity t = sunny.getTarget();
-            return SunnyConfig.get().combatEnabled && t != null && t.isAlive() && !sunny.isVehicle();
+            return SunnyConfig.get().combatEnabled && sunny.isCombatOn() && t != null && t.isAlive() && !sunny.isVehicle();
         }
 
         @Override

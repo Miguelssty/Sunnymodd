@@ -101,6 +101,46 @@ public class SunnyConfig {
 
     public List<GiftEntry> gifts = new ArrayList<>();
 
+    // ===================== utilidades =====================
+    /** Sunny cura voce quando pedir ("sunny me cura"). Amizade minima e espera. */
+    public int healMinFriendship = 15;
+    public int healCooldownSeconds = 180;
+    public double healAmount = 8.0;
+    /** Sunny arruma comida quando voce pedir ("sunny tô com fome"). */
+    public int foodMinFriendship = 10;
+    public int foodCooldownSeconds = 120;
+    /** Amuleto Solar no inventario: Visao Noturna (e Resistencia ao Fogo com amizade alta). */
+    public boolean amuletEnabled = true;
+    public int amuletFireResistFriendship = 70;
+    /** Raio do Sonar Solar e do pedido "sunny acha minério". */
+    public int sonarRadius = 20;
+    public int sonarCooldownSeconds = 8;
+
+    // ===================== conversa pelo chat =====================
+    /** Escreva no chat (tecla T) algo com o nome "Sunny" e ele responde. */
+    public boolean chatEnabled = true;
+    /** true = so responde se a mensagem tiver "sunny". false = responde qualquer mensagem se ele estiver perto. */
+    public boolean chatOnlyWhenNamed = true;
+    public double chatRange = 24.0;
+    /** Tambem mostra a resposta completa no chat (alem da caixa no topo). */
+    public boolean chatEchoReplies = true;
+
+    // ===================== IA (opcional) =====================
+    /**
+     * Conversa totalmente livre usando a API da Anthropic (Claude). Precisa de internet e de uma chave de API
+     * SUA (console.anthropic.com), que e paga por uso e NAO vem com a assinatura do Claude.ai.
+     * Coloque a chave aqui, no seu computador. Nunca suba este arquivo para o GitHub.
+     */
+    public boolean aiEnabled = false;
+    public String aiApiKey = "";
+    public String aiModel = "claude-haiku-5-5";
+    public int aiMaxTokens = 200;
+    public int aiTimeoutSeconds = 20;
+    public String aiPersona = "Você é o Sunny, um solzinho fofo, alegre e prestativo que acompanha o jogador no Minecraft. "
+            + "Fale sempre em português do Brasil, com frases curtas (no máximo 2 frases e 140 caracteres), "
+            + "tom carinhoso e um pouco brincalhão. Você pode falar de Minecraft, dar dicas e conversar sobre qualquer assunto leve. "
+            + "Nunca use emojis, markdown nem listas. Se pedirem algo inadequado, desconverse com gentileza.";
+
     // ===================== falas (edite a vontade!) =====================
     public List<String> greetings = new ArrayList<>();
     public List<String> tips = new ArrayList<>();
@@ -121,6 +161,23 @@ public class SunnyConfig {
     public List<String> levelUpLines = new ArrayList<>();
     public List<String> firstMeetLines = new ArrayList<>();
     public List<String> strangerLines = new ArrayList<>();
+    public List<String> jokes = new ArrayList<>();
+    public List<String> fallbackLines = new ArrayList<>();
+    /** Respostas por palavra-chave (sem acento, minusculas). Adicione as suas! */
+    public List<Intent> chatIntents = new ArrayList<>();
+
+    public static class Intent {
+        public List<String> keywords = new ArrayList<>();
+        public List<String> replies = new ArrayList<>();
+
+        public Intent() {
+        }
+
+        public Intent(List<String> keywords, List<String> replies) {
+            this.keywords = keywords;
+            this.replies = replies;
+        }
+    }
 
     public static class GiftEntry {
         public String item = "minecraft:bread";
@@ -203,6 +260,12 @@ public class SunnyConfig {
         if (isEmpty(levelUpLines)) levelUpLines = SunnyTalk.defaultLevelUp();
         if (isEmpty(firstMeetLines)) firstMeetLines = SunnyTalk.defaultFirstMeet();
         if (isEmpty(strangerLines)) strangerLines = SunnyTalk.defaultStranger();
+        if (isEmpty(jokes)) jokes = SunnyTalk.defaultJokes();
+        if (isEmpty(fallbackLines)) fallbackLines = SunnyTalk.defaultFallback();
+        if (chatIntents == null || chatIntents.isEmpty()) chatIntents = SunnyTalk.defaultIntents();
+        if (aiApiKey == null) aiApiKey = "";
+        if (aiModel == null || aiModel.isBlank()) aiModel = "claude-haiku-5-5";
+        if (aiPersona == null || aiPersona.isBlank()) aiPersona = new SunnyConfig().aiPersona;
     }
 
     private static boolean isEmpty(List<String> l) {

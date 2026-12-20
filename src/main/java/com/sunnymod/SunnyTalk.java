@@ -181,4 +181,51 @@ public final class SunnyTalk {
         g.add(new SunnyConfig.GiftEntry("minecraft:golden_apple", 1, 1, 1, 90));
         return g;
     }
+
+    public static List<String> defaultJokes() {
+        return l("Por que o Creeper não tem amigos? Porque ele sempre explode de emoção!",
+                "Por que o esqueleto não foi à festa? Porque ele não tinha corpo para isso!",
+                "O que o Enderman falou para o bloco? Pare de me olhar assim!",
+                "Qual é o esporte favorito do Steve? Cavar... eu quis dizer, minerar!",
+                "Por que o zumbi é bom de conversa? Porque ele sempre dá um braço para ajudar!");
+    }
+
+    public static List<String> defaultFallback() {
+        return l("Hmm, interessante! Me conta mais, {player}.",
+                "Eu não entendi tudo, mas adoro conversar com você!",
+                "Boa! Quer que eu conte uma dica? É só falar 'Sunny, dica'.",
+                "Ainda estou aprendendo a conversar. Fale 'Sunny, ajuda' para ver o que eu sei fazer!",
+                "Estou ouvindo, {player}! Pode falar.");
+    }
+
+    private static SunnyConfig.Intent in(List<String> k, List<String> r) {
+        return new SunnyConfig.Intent(k, r);
+    }
+
+    public static List<SunnyConfig.Intent> defaultIntents() {
+        List<SunnyConfig.Intent> a = new ArrayList<>();
+        a.add(in(l("oi", "ola", "eai", "e ai", "opa", "fala", "salve", "bom dia", "boa tarde", "boa noite"),
+                l("Oi, {player}! Que bom te ver!", "Olá! O sol chegou para animar seu dia!", "E aí, {player}! Pronto para a aventura?")));
+        a.add(in(l("tchau", "ate logo", "ate mais", "flw", "vou dormir", "vou sair"),
+                l("Tchau, {player}! Eu fico brilhando por aqui!", "Até logo! Volte logo, tá?")));
+        a.add(in(l("obrigado", "obrigada", "valeu", "vlw", "brigado"),
+                l("De nada, {player}! É para isso que eu existo!", "Imagina! Amigo é pra essas coisas.")));
+        a.add(in(l("te amo", "gosto de voce", "voce e legal", "voce e demais", "voce e fofo", "amo voce"),
+                l("Aaaah, eu também gosto muito de você, {player}! Meu coração brilha!", "Você é o melhor amigo que um sol poderia ter!")));
+        a.add(in(l("quem e voce", "qual seu nome", "seu nome", "quem e vc"),
+                l("Eu sou o Sunny, seu companheiro mais útil do jogo!", "Sunny, o solzinho! Eu ilumino, luto, acho minério e converso com você.")));
+        a.add(in(l("tudo bem", "como voce esta", "como vai", "td bem"),
+                l("Tudo ótimo! Brilhando como sempre. E você?", "Estou radiante! Ainda mais com você por perto.")));
+        a.add(in(l("triste", "chateado", "chateada", "cansado", "cansada", "desanimado"),
+                l("Ei, {player}, não fica assim. Eu estou aqui com você e o sol sempre volta!", "Que tal um lanchinho e uma pausa? Eu fico de guarda.")));
+        a.add(in(l("medo", "assustado", "assustada", "socorro"),
+                l("Calma, {player}! Eu estou aqui e vou te proteger!", "Fica perto de mim. Eu ilumino tudo e espanto os monstros!")));
+        a.add(in(l("legal", "show", "massa", "daora", "incrivel", "top"),
+                l("Também achei! Vamos continuar essa aventura!", "Sempre que você se anima, eu brilho mais!")));
+        a.add(in(l("construir", "casa", "base", "construcao"),
+                l("Boa ideia! Use a Lâmpada Solar para iluminar a casa toda. Ela nunca apaga!", "Construir é demais! Se precisar de luz, eu fico ali de lanterna.")));
+        a.add(in(l("creeper"),
+                l("Creepers têm medo de gatos! Com um gatinho por perto, eles não chegam.", "Cuidado com o chiado do Creeper! Eu cuido dele com um raio de sol.")));
+        return a;
+    }
 }

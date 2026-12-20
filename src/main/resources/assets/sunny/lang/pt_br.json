@@ -5,5 +5,9 @@
   "item.sunny.sunny_cookie": "Biscoito do Sunny",
   "item.sunny.sun_staff": "Cajado Solar",
   "item.sunny.sun_heart": "Coração Solar",
-  "itemGroup.sunny.main": "Sunny"
+  "itemGroup.sunny.main": "Sunny",
+  "item.sunny.solar_pie": "Torta Solar",
+  "item.sunny.sun_amulet": "Amuleto Solar",
+  "item.sunny.sun_sonar": "Sonar Solar",
+  "block.sunny.solar_lamp": "Lâmpada Solar"
 }

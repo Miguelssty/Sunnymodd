@@ -275,3 +275,97 @@ st.putpixel((cx - 1, cy - 1), W)
 st.save(os.path.join(ITM, "sun_staff.png"))
 
 print("texturas geradas em", os.path.abspath(ROOT))
+
+
+# ================= itens novos (v1.1) =================
+import math
+
+BLK = os.path.join(ROOT, "textures", "block")
+os.makedirs(BLK, exist_ok=True)
+
+# ---- Lampada Solar (bloco 16x16)
+lamp = Image.new("RGBA", (16, 16), T)
+lp = lamp.load()
+for x in range(16):
+    for y in range(16):
+        edge = min(x, y, 15 - x, 15 - y)
+        d = math.hypot(x - 7.5, y - 7.5)
+        if edge == 0:
+            c = OD
+        elif edge == 1:
+            c = O
+        elif d <= 2.2:
+            c = W
+        elif d <= 3.6:
+            c = YL
+        else:
+            c = Y if (x + y) % 5 else YL
+        lp[x, y] = c
+# raios em cruz
+for k in range(3, 7):
+    for (x, y) in [(7, k), (8, k), (7, 15 - k), (8, 15 - k), (k, 7), (k, 8), (15 - k, 7), (15 - k, 8)]:
+        lp[x, y] = YL
+lamp.save(os.path.join(BLK, "solar_lamp.png"))
+lamp.save(os.path.join(ITM, "solar_lamp_preview.png"))
+os.remove(os.path.join(ITM, "solar_lamp_preview.png"))
+
+# ---- Torta Solar
+pie = Image.new("RGBA", (16, 16), T)
+pp = pie.load()
+for x in range(16):
+    for y in range(16):
+        d = math.hypot(x - 7.5, y - 8.5)
+        if d <= 6.6:
+            pp[x, y] = (150, 92, 32, 255)           # borda
+        if d <= 5.4:
+            pp[x, y] = (255, 170, 40, 255)          # recheio
+        if d <= 3.2:
+            pp[x, y] = Y
+        if d <= 1.6:
+            pp[x, y] = YL
+for (x, y) in [(7, 3), (8, 3), (7, 14), (8, 14), (2, 8), (2, 9), (13, 8), (13, 9)]:
+    pp[x, y] = (150, 92, 32, 255)
+pie.save(os.path.join(ITM, "solar_pie.png"))
+
+# ---- Amuleto Solar
+am = Image.new("RGBA", (16, 16), T)
+ap = am.load()
+for (x, y) in [(7, 0), (8, 0), (6, 1), (9, 1), (6, 2), (9, 2), (7, 3), (8, 3)]:
+    ap[x, y] = (110, 70, 25, 255)
+for x in range(16):
+    for y in range(16):
+        d = math.hypot(x - 7.5, y - 9.5)
+        if d <= 5.6:
+            ap[x, y] = OD
+        if d <= 4.6:
+            ap[x, y] = O
+        if d <= 3.4:
+            ap[x, y] = Y
+        if d <= 1.5:
+            ap[x, y] = W
+am.save(os.path.join(ITM, "sun_amulet.png"))
+
+# ---- Sonar Solar (bussola dourada)
+sn = Image.new("RGBA", (16, 16), T)
+sp = sn.load()
+for x in range(16):
+    for y in range(16):
+        d = math.hypot(x - 7.5, y - 7.5)
+        if d <= 6.8:
+            sp[x, y] = OD
+        if d <= 5.8:
+            sp[x, y] = O
+        if d <= 4.8:
+            sp[x, y] = (62, 48, 38, 255)
+# agulha amarela apontando para cima/direita
+for k in range(0, 5):
+    sp[8 + k // 2 + 0, 7 - k] = Y
+    sp[7 + k // 2, 7 - k] = YL
+sp[7, 8] = O
+sp[8, 8] = O
+sp[7, 9] = OD
+for (x, y) in [(7, 3), (8, 3), (7, 12), (8, 12), (3, 7), (3, 8), (12, 7), (12, 8)]:
+    sp[x, y] = YD
+sn.save(os.path.join(ITM, "sun_sonar.png"))
+
+print("texturas novas geradas")
