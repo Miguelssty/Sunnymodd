@@ -1262,9 +1262,9 @@ public class SunnyEntity extends PathfinderMob implements PlayerRideableJumping 
             return;
         }
         float scale = power >= 90 ? 1.0f : 0.4f + 0.4f * power / 90.0f;
+        jumpFromGround(); // pulo normal do jogo (ja marca o impulso sozinho)
         Vec3 dm = getDeltaMovement();
         setDeltaMovement(dm.x, SunnyConfig.get().rideJumpPower * scale, dm.z);
-        this.hasImpulse = true;
         play(SoundEvents.ALLAY_AMBIENT_WITHOUT_ITEM, 0.8f, 1.8f);
         if (level() instanceof ServerLevel sl) {
             sl.sendParticles(ParticleTypes.END_ROD, getX(), getY() + 0.1, getZ(), 6, 0.3, 0.05, 0.3, 0.02);
