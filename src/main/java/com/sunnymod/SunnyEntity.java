@@ -538,13 +538,15 @@ public class SunnyEntity extends PathfinderMob implements PlayerRideableJumping 
             }
             return InteractionResult.PASS;
         }
+        // O jogo NAO deixa montar enquanto o jogador esta agachado (Entity.canRide), e agachar tambem
+        // desmonta na hora. Entao: mao vazia = montar; agachado + mao vazia = conversar.
         if (player.isShiftKeyDown()) {
-            if (getPassengers().isEmpty()) {
-                player.startRiding(this);
-            }
+            talk(sp);
             return InteractionResult.SUCCESS;
         }
-        talk(sp);
+        if (getPassengers().isEmpty()) {
+            player.startRiding(this);
+        }
         return InteractionResult.SUCCESS;
     }
 

@@ -35,10 +35,10 @@ Mod para **Minecraft Java 1.21.11** com **Fabric**.
 - **Lâmpada Solar** (bloco): vidro nos cantos, Fragmentos nas laterais, tocha no meio (dá 2). Ilumina no nível máximo.
 
 **Interagir com o Sunny**
-- Botão direito de mão vazia: ele fala (dicas e curiosidades). Aumenta a amizade.
+- Agachar + botão direito de mão vazia: ele fala (dicas e curiosidades). Aumenta a amizade.
 - **Dropar um item (tecla Q) perto dele**: o Sunny vai até o item, pega como presente e **guarda**. Diga **"Sunny, devolve"** e ele larga no chão tudo que você deu (também larga se ele morrer). Guarda até 36 pilhas e salva junto com o mundo. Funciona com qualquer item e com a pilha inteira (Ctrl+Q); comida e favoritos dão mais amizade. Em modo sentinela só pega o que cair ao alcance. Opções `dropGifts...` no `config/sunny.json`.
 - Botão direito com comida ou item favorito: presente. Com amizade ele te dá comida e itens de vez em quando.
-- Agachar + botão direito de mão vazia: montar nele. Montado, a **barra de espaço** faz ele pular (segure para pular mais alto; força em `rideJumpPower`).
+- Botão direito de mão vazia: montar nele (agache para descer). Montado, a **barra de espaço** faz ele pular (segure para pular mais alto; força em `rideJumpPower`).
 
 **Conversar pelo chat (tecla T)** — escreva algo com o nome "Sunny":
 - `Sunny, fica aqui` / `Sunny, vem`: modo sentinela ou seguir
