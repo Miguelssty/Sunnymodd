@@ -3,6 +3,7 @@ package com.sunnymod;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -359,7 +360,7 @@ public class SunnyEntity extends PathfinderMob {
         Component msg = Component.literal("Sunny  ").withStyle(ChatFormatting.GOLD)
                 .append(Component.literal(text).withStyle(ChatFormatting.YELLOW));
         if (speechBar == null) {
-            speechBar = new ServerBossEvent(msg, BossEvent.BossBarColor.YELLOW, BossEvent.BossBarOverlay.PROGRESS);
+            speechBar = new ServerBossEvent(UUID.randomUUID(), msg, BossEvent.BossBarColor.YELLOW, BossEvent.BossBarOverlay.PROGRESS);
         }
         speechBar.setName(msg);
         speechBar.setProgress(1.0f);
@@ -593,14 +594,14 @@ public class SunnyEntity extends PathfinderMob {
 
     private static String oreName(BlockState s) {
         if (s.isAir()) return null;
-        if (s.is(BlockTags.DIAMOND_ORES)) return "diamante";
-        if (s.is(BlockTags.EMERALD_ORES)) return "esmeralda";
+        if (s.is(Blocks.DIAMOND_ORE) || s.is(Blocks.DEEPSLATE_DIAMOND_ORE)) return "diamante";
+        if (s.is(Blocks.EMERALD_ORE) || s.is(Blocks.DEEPSLATE_EMERALD_ORE)) return "esmeralda";
         if (s.is(BlockTags.GOLD_ORES)) return "ouro";
         if (s.is(BlockTags.IRON_ORES)) return "ferro";
         if (s.is(BlockTags.COPPER_ORES)) return "cobre";
-        if (s.is(BlockTags.REDSTONE_ORES)) return "redstone";
-        if (s.is(BlockTags.LAPIS_ORES)) return "lápis-lazúli";
-        if (s.is(BlockTags.COAL_ORES)) return "carvão";
+        if (s.is(Blocks.REDSTONE_ORE) || s.is(Blocks.DEEPSLATE_REDSTONE_ORE)) return "redstone";
+        if (s.is(Blocks.LAPIS_ORE) || s.is(Blocks.DEEPSLATE_LAPIS_ORE)) return "lápis-lazúli";
+        if (s.is(Blocks.COAL_ORE) || s.is(Blocks.DEEPSLATE_COAL_ORE)) return "carvão";
         if (s.is(Blocks.ANCIENT_DEBRIS)) return "detritos antigos";
         return null;
     }
@@ -797,11 +798,24 @@ public class SunnyEntity extends PathfinderMob {
         level().playSound(null, getX(), getY(), getZ(), e, SoundSource.NEUTRAL, vol, pitch);
     }
 
+    private void play(Holder<SoundEvent> e, float vol, float pitch) {
+        level().playSound(null, getX(), getY(), getZ(), e, SoundSource.NEUTRAL, vol, pitch);
+    }
+
+    /** Empurra o alvo para longe do Sunny. */
+    private void shove(LivingEntity t, double strength) {
+        Vec3 d = new Vec3(t.getX() - getX(), 0.0, t.getZ() - getZ());
+        if (d.lengthSqr() < 0.0001) {
+            return;
+        }
+        d = d.normalize().scale(strength);
+        t.push(d.x, 0.25, d.z);
+    }
+
     public void doPunch(ServerLevel sl, LivingEntity t) {
         meleeCooldown = 14;
-        swing(InteractionHand.MAIN_HAND);
         hit(sl, t, SunnyConfig.get().punchDamage);
-        t.knockback(0.4, getX() - t.getX(), getZ() - t.getZ());
+        shove(t, 0.4);
         sl.sendParticles(ParticleTypes.CRIT, t.getX(), t.getY(0.6), t.getZ(), 6, 0.2, 0.2, 0.2, 0.2);
         play(SoundEvents.PLAYER_ATTACK_STRONG, 1.0f, 1.4f);
         combatChat();
@@ -813,7 +827,7 @@ public class SunnyEntity extends PathfinderMob {
             getJumpControl().jump();
         }
         hit(sl, t, SunnyConfig.get().kickDamage);
-        t.knockback(1.1, getX() - t.getX(), getZ() - t.getZ());
+        shove(t, 1.1);
         sl.sendParticles(ParticleTypes.POOF, t.getX(), t.getY(0.4), t.getZ(), 8, 0.2, 0.2, 0.2, 0.05);
         play(SoundEvents.PLAYER_ATTACK_KNOCKBACK, 1.0f, 1.3f);
         combatChat();
@@ -846,7 +860,7 @@ public class SunnyEntity extends PathfinderMob {
             if (isHostileTarget(m)) {
                 hit(sl, m, c.burstDamage);
                 m.igniteForSeconds(5.0f);
-                m.knockback(1.2, getX() - m.getX(), getZ() - m.getZ());
+                shove(m, 1.2);
             }
         }
         for (int i = 0; i < 48; i++) {
