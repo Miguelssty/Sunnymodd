@@ -360,7 +360,7 @@ public class SunnyEntity extends PathfinderMob {
         Component msg = Component.literal("Sunny  ").withStyle(ChatFormatting.GOLD)
                 .append(Component.literal(text).withStyle(ChatFormatting.YELLOW));
         if (speechBar == null) {
-            speechBar = new ServerBossEvent(UUID.randomUUID(), msg, BossEvent.BossBarColor.YELLOW, BossEvent.BossBarOverlay.PROGRESS);
+            speechBar = new ServerBossEvent(msg, BossEvent.BossBarColor.YELLOW, BossEvent.BossBarOverlay.PROGRESS);
         }
         speechBar.setName(msg);
         speechBar.setProgress(1.0f);
