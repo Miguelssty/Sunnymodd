@@ -22,8 +22,8 @@ public class SunnyConfig {
     private static SunnyConfig instance = new SunnyConfig();
 
     // ===================== corpo =====================
-    /** Tamanho do Sunny. 1.0 = tamanho de um jogador, 0.6 = pequeno e fofo. */
-    public double scale = 0.6;
+    /** Tamanho do Sunny. 1.0 = tamanho de um jogador, 0.6 = pequeno e fofo (padrão agora: 1.0). */
+    public double scale = 1.0;
     public double maxHealth = 40.0;
     public double moveSpeed = 0.33;
     /** Multiplicador de velocidade quando voce monta nele. */
