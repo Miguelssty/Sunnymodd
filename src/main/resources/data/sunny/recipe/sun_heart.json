@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": ["SSS", "SDS", "SSS"],
+  "key": { "S": "sunny:sun_shard", "D": "minecraft:diamond" },
+  "result": { "id": "sunny:sun_heart", "count": 1 }
+}

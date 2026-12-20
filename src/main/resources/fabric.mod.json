@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "sunny",
+  "version": "${version}",
+  "name": "Sunny - Seu companheiro mais útil",
+  "description": "Um solzinho fofo com bracinhos e perninhas que te segue, luta, acha minérios, conversa, ilumina a escuridão, dá presentes e deixa você montar nele!",
+  "authors": ["Você"],
+  "license": "MIT",
+  "icon": "assets/sunny/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["com.sunnymod.SunnyMod"],
+    "client": ["com.sunnymod.client.SunnyClient"]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": ">=26.4",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}
