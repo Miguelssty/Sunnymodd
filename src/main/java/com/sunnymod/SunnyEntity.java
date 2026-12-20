@@ -649,14 +649,6 @@ public class SunnyEntity extends PathfinderMob implements PlayerRideableJumping 
                 + " (" + kinds + (kinds == 1 ? " pilha" : " pilhas") + ")!");
     }
 
-    @Override
-    public void die(DamageSource source) {
-        if (level() instanceof ServerLevel sl && !stash.isEmpty()) {
-            dropStash(sl, null);
-        }
-        super.die(source);
-    }
-
     public boolean canAcceptGiftNow() {
         return giftCooldown <= 0;
     }
@@ -959,6 +951,9 @@ public class SunnyEntity extends PathfinderMob implements PlayerRideableJumping 
 
     @Override
     public void die(DamageSource source) {
+        if (level() instanceof ServerLevel sl && !stash.isEmpty()) {
+            dropStash(sl, null); // nao perde os presentes guardados
+        }
         ServerPlayer o = getOwnerPlayer();
         if (o != null) {
             o.sendSystemMessage(Component.literal("Sunny desmaiou... Use o Medalhão do Sunny para chamá-lo de volta.")
