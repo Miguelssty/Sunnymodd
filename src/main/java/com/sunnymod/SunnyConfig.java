@@ -23,8 +23,10 @@ public class SunnyConfig {
     private static SunnyConfig instance = new SunnyConfig();
 
     // ===================== corpo =====================
-    /** Tamanho do Sunny. 1.0 = tamanho de um jogador, 0.6 = pequeno e fofo (padrão agora: 1.0). */
-    public double scale = 1.0;
+    /** Tamanho do Sunny. 1.0 = tamanho de um jogador. Padrão: 1.25 (um pouquinho maior que o jogador). */
+    public double scale = 1.25;
+    /** Uso interno: permite atualizar configs antigas (ex.: tamanho). */
+    public int configVersion = 0;
     public double maxHealth = 40.0;
     public double moveSpeed = 0.33;
     /** Multiplicador de velocidade quando voce monta nele. */
@@ -166,6 +168,43 @@ public class SunnyConfig {
     /** Tambem mostra a resposta completa no chat (alem da caixa no topo). */
     public boolean chatEchoReplies = true;
 
+    // ===================== voz (Simple Voice Chat) =====================
+    /**
+     * Conversa por voz via mod Simple Voice Chat. Chave geral: precisa estar true, e cada jogador ainda precisa
+     * ligar com o comando /sunnyvoz ligar (nada fica ligado sozinho).
+     */
+    public boolean voiceEnabled = true;
+    /** Distancia maxima (blocos) entre voce e o Sunny para ele te ouvir. */
+    public double voiceHearRange = 16.0;
+    /** Ate onde (blocos) se escuta a voz dele. */
+    public double voiceHearDistance = 24.0;
+    public int voiceCooldownMs = 1500;
+    public int voiceMaxChars = 220;
+    public int voiceTimeoutSeconds = 20;
+    public boolean voiceShowTranscript = true;
+    /**
+     * RECONHECIMENTO DA SUA FALA. Qualquer servico compativel com a API da OpenAI (/v1/audio/transcriptions):
+     * OpenAI (whisper-1, paga por uso) ou um servidor local gratuito (faster-whisper-server/speaches, whisper.cpp).
+     */
+    public String voiceSttUrl = "https://api.openai.com/v1/audio/transcriptions";
+    public String voiceSttApiKey = "";
+    public String voiceSttModel = "whisper-1";
+    public String voiceLanguage = "pt";
+    /**
+     * VOZ DO SUNNY. "builtin" = voz propria do mod (fofinha, agudinha, sem internet, de graca).
+     * "api" = fala de verdade em portugues por um servico compativel com /v1/audio/speech (ex.: OpenAI).
+     */
+    public String voiceTtsMode = "builtin";
+    public double voicePitch = 1.0;
+    public double voiceVolume = 1.0;
+    public String voiceTtsUrl = "https://api.openai.com/v1/audio/speech";
+    /** Se vazio, usa a mesma chave do reconhecimento. */
+    public String voiceTtsApiKey = "";
+    public String voiceTtsModel = "gpt-4o-mini-tts";
+    public String voiceTtsVoice = "nova";
+    public String voiceTtsInstructions = "Fale em português do Brasil com uma voz doce, suave, delicada e carinhosa, "
+            + "de menina simpática, num tom alegre e acolhedor, sem pressa.";
+
     // ===================== IA (opcional) =====================
     /**
      * Conversa totalmente livre usando a API da Anthropic (Claude). Precisa de internet e de uma chave de API
@@ -292,7 +331,29 @@ public class SunnyConfig {
 
     private void fillDefaults() {
         lightLevel = Math.max(1, Math.min(15, lightLevel));
-        scale = Math.max(0.2, Math.min(2.0, scale));
+        if (configVersion < 2) {
+            // v2: Sunny maior. Configs antigas (0.6, 1.0...) sobem para pelo menos 1.25.
+            scale = Math.max(scale, 1.25);
+            configVersion = 2;
+        }
+        scale = Math.max(0.2, Math.min(3.0, scale));
+        if (voiceSttUrl == null) voiceSttUrl = "";
+        if (voiceSttApiKey == null) voiceSttApiKey = "";
+        if (voiceSttModel == null || voiceSttModel.isBlank()) voiceSttModel = "whisper-1";
+        if (voiceLanguage == null) voiceLanguage = "pt";
+        if (voiceTtsMode == null) voiceTtsMode = "builtin";
+        if (voiceTtsUrl == null) voiceTtsUrl = "";
+        if (voiceTtsApiKey == null) voiceTtsApiKey = "";
+        if (voiceTtsModel == null || voiceTtsModel.isBlank()) voiceTtsModel = "gpt-4o-mini-tts";
+        if (voiceTtsVoice == null || voiceTtsVoice.isBlank()) voiceTtsVoice = "nova";
+        if (voiceTtsInstructions == null) voiceTtsInstructions = "";
+        voiceHearRange = Math.max(2.0, Math.min(64.0, voiceHearRange));
+        voiceHearDistance = Math.max(4.0, Math.min(96.0, voiceHearDistance));
+        voicePitch = Math.max(0.6, Math.min(1.8, voicePitch));
+        voiceVolume = Math.max(0.1, Math.min(1.5, voiceVolume));
+        voiceCooldownMs = Math.max(0, Math.min(10000, voiceCooldownMs));
+        voiceMaxChars = Math.max(20, Math.min(1000, voiceMaxChars));
+        voiceTimeoutSeconds = Math.max(5, Math.min(120, voiceTimeoutSeconds));
         if (ignoredEnemies == null) ignoredEnemies = new ArrayList<>();
         if (oresToReport == null) oresToReport = new ArrayList<>();
         if (favoriteItems == null) favoriteItems = new ArrayList<>();

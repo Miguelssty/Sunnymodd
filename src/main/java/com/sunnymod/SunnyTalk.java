@@ -37,7 +37,7 @@ public final class SunnyTalk {
                 "Brilhando por aqui! Precisa de alguma coisa?",
                 "Que bom te ver, {player}! Eu ilumino qualquer escuridão!",
                 "Vamos minerar? Eu sinto cheiro de minério!",
-                "Quer uma carona? Clique em mim com a mão vazia! Para descer, agache.",
+                "Quer uma carona? Agache e clique em mim com a mão vazia! Para descer, agache de novo.",
                 "Gosto de biscoitos. Só comentando...",
                 "Hoje é um ótimo dia para construir algo incrível!");
     }

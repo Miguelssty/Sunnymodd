@@ -35,10 +35,19 @@ Mod para **Minecraft Java 1.21.11** com **Fabric**.
 - **Lâmpada Solar** (bloco): vidro nos cantos, Fragmentos nas laterais, tocha no meio (dá 2). Ilumina no nível máximo.
 
 **Interagir com o Sunny**
-- Agachar + botão direito de mão vazia: ele fala (dicas e curiosidades). Aumenta a amizade.
+- Botão direito de mão vazia: ele fala (dicas e curiosidades). Aumenta a amizade.
 - **Dropar um item (tecla Q) perto dele**: o Sunny vai até o item, pega como presente e **guarda**. Diga **"Sunny, devolve"** e ele larga no chão tudo que você deu (também larga se ele morrer). Guarda até 36 pilhas e salva junto com o mundo. Funciona com qualquer item e com a pilha inteira (Ctrl+Q); comida e favoritos dão mais amizade. Em modo sentinela só pega o que cair ao alcance. Opções `dropGifts...` no `config/sunny.json`.
 - Botão direito com comida ou item favorito: presente. Com amizade ele te dá comida e itens de vez em quando.
-- Botão direito de mão vazia: montar nele (agache para descer). Montado, a **barra de espaço** faz ele pular (segure para pular mais alto; força em `rideJumpPower`).
+- Agachar + botão direito de mão vazia: montar nele (solte e agache de novo para descer). Montado, a **barra de espaço** faz ele pular (segure para pular mais alto; força em `rideJumpPower`).
+
+**Conversar por voz (Simple Voice Chat) — só com comandos**
+Precisa do mod [Simple Voice Chat](https://modrinth.com/plugin/simple-voice-chat) no servidor e no jogo. Nada liga sozinho:
+- `/sunnyvoz ligar` — liga a voz para você. Depois fale perto dele (até 16 blocos): **"Sunny, fica aqui"**, **"Sunny, me cura"**, etc. (as mesmas frases do chat; o nome "Sunny" é obrigatório).
+- `/sunnyvoz desligar` — desliga. `/sunnyvoz status` — mostra o que falta configurar. `/sunnyvoz testar` — o Sunny fala uma frase.
+- Quando a voz está ligada, **toda resposta dele é falada** (e continua aparecendo no chat). Ajuste o volume dele em *Voice Chat > Volumes > Sunny*.
+- **Ouvir você** precisa de um serviço de reconhecimento de fala (o mod não faz isso sozinho). Em `config/sunny.json`: `voiceSttUrl` / `voiceSttApiKey` / `voiceSttModel` (padrão: OpenAI `whisper-1`, pago por uso; serve também um servidor local gratuito compatível, como faster-whisper-server/speaches).
+- **A voz dele**: `voiceTtsMode: "builtin"` (padrão) é a voz própria do mod, fofinha e agudinha, grátis e sem internet. Para falar português de verdade com voz doce, use `"api"` (`voiceTtsUrl`, `voiceTtsVoice`, `voiceTtsInstructions`). Se o serviço falhar, volta para a voz própria.
+- Tamanho: `scale` no config (padrão 1.25; configs antigas são atualizadas sozinhas).
 
 **Conversar pelo chat (tecla T)** — escreva algo com o nome "Sunny":
 - `Sunny, fica aqui` / `Sunny, vem`: modo sentinela ou seguir

@@ -10,7 +10,13 @@ base {
     archivesName = project.archives_base_name
 }
 
+repositories {
+    maven { url = 'https://maven.maxhenkel.de/repository/public' }
+}
+
 dependencies {
+    // API do Simple Voice Chat: so para compilar. Em tempo de execucao o mod e opcional.
+    compileOnly "de.maxhenkel.voicechat:voicechat-api:${project.voicechat_api_version}"
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     mappings loom.officialMojangMappings()
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"

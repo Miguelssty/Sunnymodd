@@ -37,6 +37,7 @@ public class SunnyMod implements ModInitializer {
 
         ModItems.register();
         SunnyChat.register();
+        com.sunnymod.voice.SunnyVoice.register();
         LOGGER.info("Sunny carregado! Seu companheiro mais util do jogo.");
     }
 }

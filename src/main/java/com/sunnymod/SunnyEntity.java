@@ -538,13 +538,17 @@ public class SunnyEntity extends PathfinderMob implements PlayerRideableJumping 
             }
             return InteractionResult.PASS;
         }
-        // O jogo NAO deixa montar enquanto o jogador esta agachado (Entity.canRide), e agachar tambem
-        // desmonta na hora. Entao: mao vazia = montar; agachado + mao vazia = conversar.
-        if (player.isShiftKeyDown()) {
+        // Mao vazia: agachado = montar; em pe = conversar.
+        // O jogo nao deixa montar com o jogador agachado (Entity.canRide) e desmonta quem esta agachado
+        // (rideTick). Como o cliente so reenvia o estado de agachar quando ele MUDA, limpar o flag no
+        // servidor logo antes de montar deixa o jogador montado mesmo segurando o agachar; para descer,
+        // basta soltar e agachar de novo.
+        if (!player.isShiftKeyDown()) {
             talk(sp);
             return InteractionResult.SUCCESS;
         }
         if (getPassengers().isEmpty()) {
+            player.setShiftKeyDown(false);
             player.startRiding(this);
         }
         return InteractionResult.SUCCESS;
@@ -1160,6 +1164,7 @@ public class SunnyEntity extends PathfinderMob implements PlayerRideableJumping 
             owner.sendSystemMessage(Component.literal("Sunny » ").withStyle(ChatFormatting.GOLD)
                     .append(Component.literal(full).withStyle(ChatFormatting.YELLOW)));
         }
+        com.sunnymod.voice.SunnyVoice.speak(this, owner, full);
     }
 
     public String statusLine() {

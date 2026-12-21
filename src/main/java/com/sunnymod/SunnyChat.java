@@ -40,6 +40,18 @@ public final class SunnyChat {
         server.execute(() -> process(sender, raw));
     }
 
+    /** Fala reconhecida pelo microfone (Simple Voice Chat). Mesma logica do chat. Chamar na thread do jogo. */
+    public static void handleVoice(ServerPlayer sender, String raw) {
+        if (raw == null || raw.isBlank()) {
+            return;
+        }
+        try {
+            process(sender, raw, true);
+        } catch (Throwable t) {
+            SunnyMod.LOGGER.warn("Erro ao processar fala para o Sunny", t);
+        }
+    }
+
     static String normalize(String s) {
         String n = Normalizer.normalize(s, Normalizer.Form.NFD).replaceAll("\\p{M}+", "");
         return n.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9 ]", " ").replaceAll("\\s+", " ").trim();
@@ -56,13 +68,20 @@ public final class SunnyChat {
     }
 
     private static void process(ServerPlayer sender, String raw) {
+        process(sender, raw, false);
+    }
+
+    /** O reconhecimento de voz escreve "Sunny" de varios jeitos; aceitamos as variantes mais comuns. */
+    private static final String[] VOICE_NAMES = {"sunny", "suni", "sunni", "sani", "sanni", "sanny", "soni", "sonny", "sunnie", "suny"};
+
+    private static void process(ServerPlayer sender, String raw, boolean voice) {
         SunnyConfig c = SunnyConfig.get();
         SunnyEntity sunny = SunnyEntity.findFor(sender);
         if (sunny == null) {
             return;
         }
         String norm = normalize(raw);
-        boolean named = has(norm, "sunny", "suni", "sunni");
+        boolean named = voice ? has(norm, VOICE_NAMES) : has(norm, "sunny", "suni", "sunni");
         if (c.chatOnlyWhenNamed) {
             if (!named) {
                 return;
@@ -70,7 +89,11 @@ public final class SunnyChat {
         } else if (!named && (sunny.level() != sender.level() || sunny.distanceToSqr(sender) > c.chatRange * c.chatRange)) {
             return;
         }
-        String text = (" " + norm + " ").replace(" sunny ", " ").replace(" suni ", " ").replace(" sunni ", " ").trim();
+        String text = " " + norm + " ";
+        for (String n : voice ? VOICE_NAMES : new String[]{"sunny", "suni", "sunni"}) {
+            text = text.replace(" " + n + " ", " ");
+        }
+        text = text.trim();
         respond(sunny, sender, raw, text);
     }
 
